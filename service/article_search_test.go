@@ -91,3 +91,14 @@ func TestArticleDateFilterUsesLocalCalendarBoundaries(t *testing.T) {
 		})
 	}
 }
+
+func TestArticleDateFilterPreservesExplicitTimes(t *testing.T) {
+	location := time.FixedZone("UTC+8", 8*60*60)
+	want := time.Date(2024, 9, 8, 4, 0, 0, 123, time.UTC)
+	for _, input := range []string{"2024-09-08T04:00:00.000000123Z", "2024-09-08 12:00:00.000000123"} {
+		got, err := parseArticleQueryDate(input, true, location)
+		if err != nil || got == nil || !got.Equal(want) {
+			t.Errorf("date_to %q = %v, error = %v, want %v", input, got, err, want)
+		}
+	}
+}
