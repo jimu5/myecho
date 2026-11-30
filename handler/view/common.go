@@ -30,6 +30,7 @@ type Pagination struct {
 	FilterLabel   string            `json:"filter_label"`
 	Keyword       string            `json:"keyword"`
 	SearchFilters map[string]string `json:"search_filters"`
+	SiteSearchURL string            `json:"site_search_url,omitempty"`
 }
 
 type PageMeta struct {

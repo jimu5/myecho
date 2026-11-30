@@ -30,7 +30,10 @@ func ArticleDisplayList(c *fiber.Ctx) error {
 	pageInfoResp := getPageInfoRespByMysqlPageInfo(c, &pageInfo)
 	filterLabel := articleFilterLabel(c)
 	pageTitle := "最近更新"
-	if filterLabel != "" {
+	keyword := strings.TrimSpace(c.Query("keyword"))
+	if keyword != "" {
+		pageTitle = "搜索结果"
+	} else if filterLabel != "" {
 		pageTitle = "筛选结果"
 	}
 	searchFilters := make(map[string]string)
@@ -39,9 +42,18 @@ func ArticleDisplayList(c *fiber.Ctx) error {
 			searchFilters[key] = value
 		}
 	}
+	var siteSearchURL string
+	if keyword != "" && pageInfo.Total == 0 {
+		for _, key := range []string{"category_uid", "tag_uid", "date_from", "date_to"} {
+			if strings.TrimSpace(searchFilters[key]) != "" {
+				siteSearchURL = "/?keyword=" + url.QueryEscape(keyword)
+				break
+			}
+		}
+	}
 	return c.Render("index", respToMap(c, Pagination{
 		PageInfo: pageInfoResp, PageData: data, FilterLabel: filterLabel,
-		Keyword: c.Query("keyword"), SearchFilters: searchFilters,
+		Keyword: keyword, SearchFilters: searchFilters, SiteSearchURL: siteSearchURL,
 	}, PageMeta{
 		Description: "最近更新的文章列表",
 		Canonical:   absoluteURL(c),

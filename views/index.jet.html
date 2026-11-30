@@ -12,7 +12,9 @@
     <section class="page-heading index-heading">
       <div class="index-heading-main">
         <div class="index-heading-title">
-          {{ if Data.FilterLabel }}
+          {{ if Data.Keyword }}
+          <h1>搜索结果</h1>
+          {{ else if Data.FilterLabel }}
           <h1>筛选结果</h1>
           {{ else }}
           <h1>最近更新</h1>
@@ -23,16 +25,20 @@
             {{ range key, value := Data.SearchFilters }}
             <input type="hidden" name="{{ key }}" value="{{ value }}">
             {{ end }}
+            {{ if !Data.Keyword }}
             <button class="article-search-toggle" type="button" aria-expanded="false" aria-controls="article-search-panel">
               <span class="article-search-icon" aria-hidden="true"></span>
               搜索
             </button>
+            {{ end }}
             <div class="article-search-panel" id="article-search-panel">
               <input name="keyword" type="search" value="{{ Data.Keyword }}" placeholder="搜索文章" aria-label="搜索文章" enterkeyhint="search" data-search-input>
               <button class="article-search-submit" type="submit" aria-label="提交搜索">
                 <span class="article-search-submit-icon" aria-hidden="true"></span>
               </button>
+              {{ if !Data.Keyword }}
               <button class="article-search-close" type="button" aria-label="收起搜索">×</button>
+              {{ end }}
             </div>
           </form>
         </div>
@@ -52,6 +58,9 @@
           {{ if Data.PageInfo.Total }}
           <h2>这一页没有文章</h2>
           <a class="empty-state-action" href="{{ Data.PageInfo.First }}">返回第一页</a>
+          {{ else if Data.SiteSearchURL }}
+          <h2>当前筛选范围内没有匹配的文章</h2>
+          <a class="empty-state-action" href="{{ Data.SiteSearchURL }}">在全站搜索此关键词</a>
           {{ else if Data.FilterLabel }}
           <h2>没有找到匹配的文章</h2>
           <p>试试其他关键词，或清除筛选查看全部文章。</p>

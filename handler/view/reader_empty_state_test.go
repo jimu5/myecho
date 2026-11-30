@@ -38,6 +38,8 @@ func TestReaderListsRenderResultsAndRecoveryActions(t *testing.T) {
 			[]string{"还没有公开文章", `class="empty-state-action" href="/rss.xml"`}, `class="pagination"`},
 		{"no matches", "index", Pagination{PageData: empty, FilterLabel: "关键词“查询”", Keyword: "查询", SearchFilters: map[string]string{"tag_name": name}},
 			[]string{"0 篇文章", "没有找到匹配的文章", `value="查询"`, `name="tag_name" value="Go &amp; C++"`, `class="empty-state-action" href="/"`}, `class="pagination"`},
+		{"no matches within tag", "index", Pagination{PageData: empty, FilterLabel: "所选标签", Keyword: name, SiteSearchURL: "/?keyword=" + url.QueryEscape(name)},
+			[]string{"<h1>搜索结果</h1>", "当前筛选范围内没有匹配的文章", `href="/?keyword=Go+%26+C%2B%2B">在全站搜索此关键词</a>`}, "查看全部文章"},
 		{"past last page", "index", Pagination{PageData: empty, PageInfo: PageInfoResp{Total: 2, Page: 99, TotalPages: 2, First: "/?tag_uid=books"}},
 			[]string{"这一页没有文章", `href="/?tag_uid=books">返回第一页`}, "第 99 / 2 页"},
 		{"results", "index", Pagination{PageData: articles, PageInfo: PageInfoResp{Total: 2, Page: 1, TotalPages: 2, Next: "/?page=2"}},
@@ -100,6 +102,9 @@ func TestReaderSearchKeepsFilterContextWhenNavigating(t *testing.T) {
 	wantFilters := map[string]string{"tag_uid": "tools", "tag_name": "Go & C++", "page_size": "5"}
 	if list.Keyword != "Go ?" || !maps.Equal(list.SearchFilters, wantFilters) {
 		t.Errorf("keyword = %q, filters = %v", list.Keyword, list.SearchFilters)
+	}
+	if list.SiteSearchURL != "/?keyword=Go+%3F" {
+		t.Errorf("site search URL = %q", list.SiteSearchURL)
 	}
 	query.Del("page")
 	if want := "/?" + query.Encode(); list.PageInfo.First != want {
