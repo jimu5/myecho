@@ -12,7 +12,7 @@ import (
 func TestPublicArticleSearchOrdersMatchesBeforePagination(t *testing.T) {
 	setupServiceTestDB(t)
 	const term = "读者's 100%_guide!"
-	now := time.Now().Truncate(time.Second)
+	now := time.Now().UTC().Truncate(time.Second)
 	public := int8(mysql.ARTILCE_STATUS_PUBLIC)
 	pinned := int8(mysql.ARTICLE_STATUS_TOP)
 	posts := []mysql.ArticleModel{
@@ -57,6 +57,22 @@ func TestPublicArticleSearchOrdersMatchesBeforePagination(t *testing.T) {
 		wantPage := want[start:min(start+pageSize, len(want))]
 		if pageInfo.Total != int64(len(want)) || !slices.Equal(got, wantPage) {
 			t.Errorf("page %d: total %d, matches %v; want total %d, matches %v", page, pageInfo.Total, got, len(want), wantPage)
+		}
+	}
+}
+
+func TestArticleDateFilterEndsAtLocalMidnightAcrossDST(t *testing.T) {
+	location, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, day := range []string{"2025-03-09", "2025-11-02"} {
+		end, err := parseArticleQueryDate(day, true, location)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := end.Format("2006-01-02 15:04:05.000000000"); got != day+" 23:59:59.999999999" {
+			t.Errorf("end of %s = %s", day, got)
 		}
 	}
 }

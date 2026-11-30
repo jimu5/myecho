@@ -326,11 +326,11 @@ func BuildArticleCommonQueryParam(categoryUID, keyword, tagUID *string, dateFrom
 		Keyword:     keyword,
 		TagUID:      tagUID,
 	}
-	from, err := parseArticleQueryDate(dateFrom, false)
+	from, err := parseArticleQueryDate(dateFrom, false, time.Local)
 	if err != nil {
 		return param, err
 	}
-	to, err := parseArticleQueryDate(dateTo, true)
+	to, err := parseArticleQueryDate(dateTo, true, time.Local)
 	if err != nil {
 		return param, err
 	}
@@ -339,19 +339,19 @@ func BuildArticleCommonQueryParam(categoryUID, keyword, tagUID *string, dateFrom
 	return param, nil
 }
 
-func parseArticleQueryDate(value string, endOfDay bool) (*time.Time, error) {
+func parseArticleQueryDate(value string, endOfDay bool, location *time.Location) (*time.Time, error) {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return nil, nil
 	}
 	layouts := []string{time.RFC3339, "2006-01-02T15:04:05Z07:00", "2006-01-02 15:04:05", "2006-01-02"}
 	for _, layout := range layouts {
-		t, err := time.ParseInLocation(layout, value, time.Local)
+		t, err := time.ParseInLocation(layout, value, location)
 		if err != nil {
 			continue
 		}
 		if endOfDay && layout == "2006-01-02" {
-			t = t.Add(24*time.Hour - time.Nanosecond)
+			t = t.AddDate(0, 0, 1).Add(-time.Nanosecond)
 		}
 		return &t, nil
 	}

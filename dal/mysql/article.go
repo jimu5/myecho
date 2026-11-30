@@ -215,11 +215,14 @@ func (p ArticleCommonQueryParam) SearchTerm() string {
 	return strings.TrimSpace(*p.Keyword)
 }
 
-const (
-	publicTitleMatch   = "LOWER(articles.title) LIKE LOWER(?) ESCAPE '!'"
-	publicSummaryMatch = "LOWER(articles.summary) LIKE LOWER(?) ESCAPE '!'"
-	articleUnlocked    = "COALESCE(articles.password, '') = ''"
-)
+const articleUnlocked = "COALESCE(articles.password, '') = ''"
+
+func publicSearchLike(db *gorm.DB) string {
+	if db.Dialector.Name() == "postgres" {
+		return " ILIKE ? ESCAPE '!'"
+	}
+	return " LIKE ? ESCAPE '!'"
+}
 
 var articleSearchEscaper = strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")
 
@@ -260,20 +263,21 @@ func (a *ArticleDBRepo) preCreateQuerySQL(db *gorm.DB, param ArticleCommonQueryP
 		match := "(title LIKE ? OR summary LIKE ? OR EXISTS (SELECT 1 FROM article_details WHERE article_details.uid = articles.detail_uid AND article_details.content LIKE ?))"
 		if !param.SearchProtectedContent {
 			pattern = publicSearchPattern(term)
-			match = "(" + publicTitleMatch + " OR (" + articleUnlocked + " AND (" + publicSummaryMatch + ` OR EXISTS (
+			like := publicSearchLike(db)
+			match = "(articles.title" + like + " OR (" + articleUnlocked + " AND (articles.summary" + like + ` OR EXISTS (
 				SELECT 1 FROM article_details WHERE article_details.uid = articles.detail_uid
-				AND LOWER(article_details.content) LIKE LOWER(?) ESCAPE '!'))))`
+				AND article_details.content` + like + "))))"
 		}
 		SqlPrefix = append(SqlPrefix, match)
 		SqlValue = append(SqlValue, pattern, pattern, pattern)
 	}
 	if param.DateFrom != nil {
-		SqlPrefix = append(SqlPrefix, "post_time >= ?")
-		SqlValue = append(SqlValue, *param.DateFrom)
+		SqlPrefix = append(SqlPrefix, ArticlePostTimeSQL(db)+" >= ?")
+		SqlValue = append(SqlValue, ArticlePostTimeBound(db, *param.DateFrom))
 	}
 	if param.DateTo != nil {
-		SqlPrefix = append(SqlPrefix, "post_time <= ?")
-		SqlValue = append(SqlValue, *param.DateTo)
+		SqlPrefix = append(SqlPrefix, ArticlePostTimeSQL(db)+" <= ?")
+		SqlValue = append(SqlValue, ArticlePostTimeBound(db, *param.DateTo))
 	}
 	return db.Where(strings.Join(SqlPrefix, queryAND), SqlValue...), nil
 }
@@ -291,7 +295,7 @@ func (a *ArticleDBRepo) TXGet(tx *gorm.DB, id uint) (ArticleModel, error) {
 func (a *ArticleDBRepo) PageFindAll(param *PageFindParam, _ *struct{}) ([]*ArticleModel, error) {
 	result := make([]*ArticleModel, 0)
 	err := preloadArticleListAssociations(db.Model(&ArticleModel{}).Scopes(Paginate(param))).
-		Order("post_time desc").Find(&result).Error
+		Order(NewestArticleOrder(db)).Find(&result).Error
 	return result, err
 }
 
@@ -302,7 +306,7 @@ func (a *ArticleDBRepo) PageFindByCommonParam(param *PageFindParam, queryParam A
 	if err != nil {
 		return nil, err
 	}
-	err = querySqlDB.Order("post_time desc").Find(&result).Error
+	err = querySqlDB.Order(NewestArticleOrder(db)).Find(&result).Error
 	return result, err
 }
 
@@ -315,7 +319,7 @@ func (a *ArticleDBRepo) PageFindByNotVisibility(param *PageFindParam, queryParam
 	if err != nil {
 		return nil, err
 	}
-	err = querySqlDB.Where("status is null OR status <> ?", originStatus).Order("post_time desc").Find(&result).Error
+	err = querySqlDB.Where("status is null OR status <> ?", originStatus).Order(NewestArticleOrder(db)).Find(&result).Error
 	return result, err
 }
 
@@ -337,8 +341,11 @@ func (a *ArticleDBRepo) CountAll(queryParam ArticleCommonQueryParam) (int64, err
 func (a *ArticleDBRepo) displayableQuery(queryParam ArticleCommonQueryParam) (*gorm.DB, error) {
 	queryParam.Status = nil
 	queryParam.SearchProtectedContent = false
-	query := db.Model(&ArticleModel{}).
-		Where("articles.status IN ? AND articles.post_time <= ?", []ArticleStatus{ARTICLE_STATUS_TOP, ARTILCE_STATUS_PUBLIC}, time.Now())
+	now := time.Now()
+	if queryParam.DateTo == nil || queryParam.DateTo.After(now) {
+		queryParam.DateTo = &now
+	}
+	query := db.Model(&ArticleModel{}).Where("articles.status IN ?", displayableArticleStatuses)
 	return a.preCreateQuerySQL(query, queryParam)
 }
 
@@ -359,11 +366,12 @@ func (a *ArticleDBRepo) SearchDisplayable(page *PageFindParam, queryParam Articl
 	}
 	term := queryParam.SearchTerm()
 	pattern := publicSearchPattern(term)
+	like := publicSearchLike(db)
 	order := gorm.Expr(`CASE
 		WHEN LOWER(articles.title) = LOWER(?) THEN 0
-		WHEN `+publicTitleMatch+` THEN 1
-		WHEN `+articleUnlocked+" AND "+publicSummaryMatch+` THEN 2
-		ELSE 3 END, articles.status DESC, articles.post_time DESC, articles.id DESC`, term, pattern, pattern)
+		WHEN articles.title`+like+` THEN 1
+		WHEN `+articleUnlocked+" AND articles.summary"+like+` THEN 2
+		ELSE 3 END, articles.status DESC, `+NewestArticleOrder(db), term, pattern, pattern)
 	var articles []*ArticleModel
 	err = preloadArticleListAssociations(query).Clauses(clause.OrderBy{Expression: order}).
 		Scopes(Paginate(page)).Find(&articles).Error
@@ -492,16 +500,18 @@ func (a *ArticleDBRepo) FindPostNeighbors(article *ArticleModel) (*ArticleModel,
 	if article == nil || article.ID == 0 || article.Type != model.ArticleTypePost {
 		return nil, nil, nil
 	}
+	postTime := ArticlePostTimeSQL(db)
+	bound := ArticlePostTimeBound(db, article.PostTime)
 	query := func() *gorm.DB {
-		return db.Model(&ArticleModel{}).
+		return db.Model(&ArticleModel{}).Scopes(PublishedArticles).
 			Select("id", "title", "slug", "type", "post_time").
-			Where("type = ? AND status in ? AND post_time <= ?", model.ArticleTypePost, []ArticleStatus{ARTILCE_STATUS_PUBLIC, ARTICLE_STATUS_TOP}, time.Now())
+			Where("type = ?", model.ArticleTypePost)
 	}
 
 	var previous ArticleModel
 	err := query().
-		Where("post_time < ? OR (post_time = ? AND id < ?)", article.PostTime, article.PostTime, article.ID).
-		Order("post_time desc, id desc").
+		Where("("+postTime+", articles.id) < (?, ?)", bound, article.ID).
+		Order(NewestArticleOrder(db)).
 		First(&previous).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil, err
@@ -513,8 +523,8 @@ func (a *ArticleDBRepo) FindPostNeighbors(article *ArticleModel) (*ArticleModel,
 
 	var next ArticleModel
 	err = query().
-		Where("post_time > ? OR (post_time = ? AND id > ?)", article.PostTime, article.PostTime, article.ID).
-		Order("post_time asc, id asc").
+		Where("("+postTime+", articles.id) > (?, ?)", bound, article.ID).
+		Order(postTime + " ASC, articles.id ASC").
 		First(&next).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil, err
@@ -547,10 +557,10 @@ func (a *ArticleDBRepo) FindRelatedPosts(article *ArticleModel, limit int) ([]*A
 	if len(conditions) == 0 {
 		return result, nil
 	}
-	err := preloadArticleListAssociations(db.Model(&ArticleModel{})).
-		Where("id <> ? AND type = ? AND status in ? AND post_time <= ?", article.ID, model.ArticleTypePost, []ArticleStatus{ARTILCE_STATUS_PUBLIC, ARTICLE_STATUS_TOP}, time.Now()).
+	err := preloadArticleListAssociations(db.Model(&ArticleModel{})).Scopes(PublishedArticles).
+		Where("id <> ? AND type = ?", article.ID, model.ArticleTypePost).
 		Where("("+strings.Join(conditions, " OR ")+")", values...).
-		Order("post_time desc").
+		Order(NewestArticleOrder(db)).
 		Limit(limit).
 		Find(&result).Error
 	return result, err

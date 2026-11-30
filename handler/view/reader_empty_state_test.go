@@ -89,7 +89,7 @@ func TestReaderSearchKeepsFilterContextWhenNavigating(t *testing.T) {
 	app := fiber.New(fiber.Config{Views: views})
 	app.Get("/", ArticleDisplayList)
 
-	query := url.Values{"keyword": {"Go ?"}, "tag_uid": {"tools"}, "tag_name": {"Go & C++"}, "page": {"3"}, "page_size": {"5"}, "extra": {"1"}}
+	query := url.Values{"keyword": {"earlier", "Go ?"}, "tag_uid": {"earlier-tag", "tools"}, "tag_name": {"Go & C++"}, "page": {"3"}, "page_size": {"5"}, "extra": {"1"}}
 	resp, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/?"+query.Encode(), nil))
 	if err != nil {
 		t.Fatal(err)

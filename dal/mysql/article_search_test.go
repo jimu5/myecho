@@ -51,4 +51,7 @@ func TestPublicArticleSearchBindsPostgresKeyword(t *testing.T) {
 		!strings.Contains(sql, "ORDER BY CASE") || !strings.Contains(sql, "LOWER(articles.title) = LOWER($") {
 		t.Errorf("expected parameterized PostgreSQL search ordering: %s", sql)
 	}
+	if !strings.Contains(sql, "articles.post_time <= $") || !strings.Contains(sql, "articles.post_time DESC, articles.id DESC") || strings.Contains(sql, "datetime(") {
+		t.Errorf("expected native PostgreSQL timestamp comparison and ordering: %s", sql)
+	}
 }

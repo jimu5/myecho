@@ -23,11 +23,11 @@ type ArchiveGroup struct {
 
 func TagArchive(c *fiber.Ctx) error {
 	tags := make([]TagArchiveItem, 0)
-	err := connect.Database.Table("tags").
+	err := connect.Database.Table("tags").Scopes(mysql.PublishedArticles).
 		Select("tags.uid, tags.name, COUNT(articles.id) AS count").
 		Joins("JOIN article_tags ON article_tags.tag_uid = tags.uid").
 		Joins("JOIN articles ON articles.uid = article_tags.article_uid").
-		Where("articles.status in ? AND articles.type = ? AND articles.post_time <= ?", displayableStatuses(), model.ArticleTypePost, time.Now()).
+		Where("articles.type = ?", model.ArticleTypePost).
 		Group("tags.uid, tags.name").
 		Order("tags.name asc").
 		Scan(&tags).Error
@@ -43,16 +43,17 @@ func TagArchive(c *fiber.Ctx) error {
 
 func Archive(c *fiber.Ctx) error {
 	articles := make([]mysql.ArticleModel, 0)
-	if err := connect.Database.Model(&mysql.ArticleModel{}).
+	if err := connect.Database.Model(&mysql.ArticleModel{}).Scopes(mysql.PublishedArticles).
 		Select("id, slug, title, post_time").
-		Where("status in ? AND type = ? AND post_time <= ?", displayableStatuses(), model.ArticleTypePost, time.Now()).
-		Order("post_time desc").
+		Where("type = ?", model.ArticleTypePost).
+		Order(mysql.NewestArticleOrder(connect.Database)).
 		Find(&articles).Error; err != nil {
 		return err
 	}
 	groups := make([]ArchiveGroup, 0)
 	groupIndex := make(map[string]int)
 	for _, article := range articles {
+		article.PostTime = article.PostTime.Local()
 		month := archiveMonth(article.PostTime)
 		idx, ok := groupIndex[month]
 		if !ok {
@@ -74,8 +75,4 @@ func archiveMonth(value time.Time) string {
 		value = time.Now()
 	}
 	return value.Format("2006年1月")
-}
-
-func displayableStatuses() []mysql.ArticleStatus {
-	return []mysql.ArticleStatus{mysql.ARTILCE_STATUS_PUBLIC, mysql.ARTICLE_STATUS_TOP}
 }

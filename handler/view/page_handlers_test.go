@@ -275,7 +275,7 @@ func TestPostPageTagAndArchiveViews(t *testing.T) {
 		Summary:     "summary",
 		CategoryUID: category.UID,
 		Status:      int8(mysql.ARTILCE_STATUS_PUBLIC),
-		PostTime:    time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC),
+		PostTime:    time.Date(2026, 6, 1, 0, 30, 0, 0, time.Local).In(time.FixedZone("UTC-12", -12*60*60)),
 		Detail:      &model.ArticleDetail{Content: "post body"},
 		Tags:        []*model.Tag{tag},
 	}
@@ -285,7 +285,7 @@ func TestPostPageTagAndArchiveViews(t *testing.T) {
 		Type:        model.ArticleTypePost,
 		CategoryUID: category.UID,
 		Status:      int8(mysql.ARTILCE_STATUS_PUBLIC),
-		PostTime:    time.Now().Add(24 * time.Hour),
+		PostTime:    time.Now().Add(time.Hour).In(time.FixedZone("UTC-12", -12*60*60)),
 		Detail:      &model.ArticleDetail{Content: "scheduled body"},
 		Tags:        []*model.Tag{tag},
 	}
@@ -378,6 +378,9 @@ func TestPostPageTagAndArchiveViews(t *testing.T) {
 	if len(archiveData) != 1 || archiveData[0].Month != "2026年6月" || len(archiveData[0].Articles) != 1 {
 		t.Fatalf("archive data = %+v", archiveData)
 	}
+	if displayed := archiveData[0].Articles[0].PostTime.Format("2006-01-02"); displayed != "2026-06-01" {
+		t.Fatalf("archive item date = %s", displayed)
+	}
 }
 
 func TestCategoryAndLinkPagesRenderData(t *testing.T) {
@@ -441,7 +444,7 @@ func TestPageInfoResponseBuildsNavigationURLs(t *testing.T) {
 		if empty.Total != 0 || empty.Next != "" || empty.Pre != "" || empty.Page != 1 || empty.PageSize != 10 {
 			t.Fatalf("empty page info = %+v", empty)
 		}
-		if got := articleFilterLabel(c); got != "" {
+		if got := articleFilterLabel(c.Queries()); got != "" {
 			t.Fatalf("articleFilterLabel() = %q, want empty", got)
 		}
 		if genRawUrl("/x", "a=1") != "/x?a=1" {
@@ -462,7 +465,7 @@ func TestPageInfoResponseBuildsNavigationURLs(t *testing.T) {
 
 	app = fiber.New()
 	app.Get("/filter", func(c *fiber.Ctx) error {
-		got := articleFilterLabel(c)
+		got := articleFilterLabel(c.Queries())
 		want := "关键词“Go” · 所选分类 · 所选标签 · 从 2026-01-01 · 到 2026-01-31"
 		if got != want {
 			t.Fatalf("articleFilterLabel() = %q, want %q", got, want)
