@@ -208,6 +208,25 @@ type PageFindArticleByNotStatusParam struct {
 	ArticleCommonQueryParam
 }
 
+func (p ArticleCommonQueryParam) SearchTerm() string {
+	if p.Keyword == nil {
+		return ""
+	}
+	return strings.TrimSpace(*p.Keyword)
+}
+
+const (
+	publicTitleMatch   = "LOWER(articles.title) LIKE LOWER(?) ESCAPE '!'"
+	publicSummaryMatch = "LOWER(articles.summary) LIKE LOWER(?) ESCAPE '!'"
+	articleUnlocked    = "COALESCE(articles.password, '') = ''"
+)
+
+var articleSearchEscaper = strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")
+
+func publicSearchPattern(term string) string {
+	return "%" + articleSearchEscaper.Replace(term) + "%"
+}
+
 func (a *ArticleDBRepo) preCreateQuerySQL(db *gorm.DB, param ArticleCommonQueryParam) (*gorm.DB, error) {
 	SqlPrefix := make([]string, 0)
 	SqlValue := make([]interface{}, 0)
@@ -236,14 +255,17 @@ func (a *ArticleDBRepo) preCreateQuerySQL(db *gorm.DB, param ArticleCommonQueryP
 		SqlPrefix = append(SqlPrefix, sql)
 		SqlValue = append(SqlValue, *param.Type)
 	}
-	if param.Keyword != nil && strings.TrimSpace(*param.Keyword) != "" {
-		keyword := "%" + strings.TrimSpace(*param.Keyword) + "%"
-		contentMatch := "(summary LIKE ? OR EXISTS (SELECT 1 FROM article_details WHERE article_details.uid = articles.detail_uid AND article_details.content LIKE ?))"
+	if term := param.SearchTerm(); term != "" {
+		pattern := "%" + term + "%"
+		match := "(title LIKE ? OR summary LIKE ? OR EXISTS (SELECT 1 FROM article_details WHERE article_details.uid = articles.detail_uid AND article_details.content LIKE ?))"
 		if !param.SearchProtectedContent {
-			contentMatch = "(COALESCE(articles.password, '') = '' AND " + contentMatch + ")"
+			pattern = publicSearchPattern(term)
+			match = "(" + publicTitleMatch + " OR (" + articleUnlocked + " AND (" + publicSummaryMatch + ` OR EXISTS (
+				SELECT 1 FROM article_details WHERE article_details.uid = articles.detail_uid
+				AND LOWER(article_details.content) LIKE LOWER(?) ESCAPE '!'))))`
 		}
-		SqlPrefix = append(SqlPrefix, "(title LIKE ? OR "+contentMatch+")")
-		SqlValue = append(SqlValue, keyword, keyword, keyword)
+		SqlPrefix = append(SqlPrefix, match)
+		SqlValue = append(SqlValue, pattern, pattern, pattern)
 	}
 	if param.DateFrom != nil {
 		SqlPrefix = append(SqlPrefix, "post_time >= ?")
@@ -312,18 +334,40 @@ func (a *ArticleDBRepo) CountAll(queryParam ArticleCommonQueryParam) (int64, err
 	return total, err
 }
 
+func (a *ArticleDBRepo) displayableQuery(queryParam ArticleCommonQueryParam) (*gorm.DB, error) {
+	queryParam.Status = nil
+	queryParam.SearchProtectedContent = false
+	query := db.Model(&ArticleModel{}).
+		Where("articles.status IN ? AND articles.post_time <= ?", []ArticleStatus{ARTICLE_STATUS_TOP, ARTILCE_STATUS_PUBLIC}, time.Now())
+	return a.preCreateQuerySQL(query, queryParam)
+}
+
 func (a *ArticleDBRepo) CountDisplayable(queryParam ArticleCommonQueryParam) (int64, error) {
 	var total int64
-	queryParam.Status = nil
-	querySqlDB, err := a.preCreateQuerySQL(db.Model(&ArticleModel{}), queryParam)
+	query, err := a.displayableQuery(queryParam)
 	if err != nil {
 		return 0, err
 	}
-	err = querySqlDB.
-		Where("status in (?)", []ArticleStatus{ARTICLE_STATUS_TOP, ARTILCE_STATUS_PUBLIC}).
-		Where("post_time <= ?", time.Now()).
-		Count(&total).Error
+	err = query.Count(&total).Error
 	return total, err
+}
+
+func (a *ArticleDBRepo) SearchDisplayable(page *PageFindParam, queryParam ArticleCommonQueryParam) ([]*ArticleModel, error) {
+	query, err := a.displayableQuery(queryParam)
+	if err != nil {
+		return nil, err
+	}
+	term := queryParam.SearchTerm()
+	pattern := publicSearchPattern(term)
+	order := gorm.Expr(`CASE
+		WHEN LOWER(articles.title) = LOWER(?) THEN 0
+		WHEN `+publicTitleMatch+` THEN 1
+		WHEN `+articleUnlocked+" AND "+publicSummaryMatch+` THEN 2
+		ELSE 3 END, articles.status DESC, articles.post_time DESC, articles.id DESC`, term, pattern, pattern)
+	var articles []*ArticleModel
+	err = preloadArticleListAssociations(query).Clauses(clause.OrderBy{Expression: order}).
+		Scopes(Paginate(page)).Find(&articles).Error
+	return articles, err
 }
 
 func (a *ArticleDBRepo) Update(article *ArticleModel) error {

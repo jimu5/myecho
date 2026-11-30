@@ -90,10 +90,6 @@ func (a *ArticleService) ArticleDisplayList(param *ArticleDisplayListQueryParam)
 	if err != nil {
 		return pageInfo, nil, err
 	}
-	topTotal, err := dal.MySqlDB.Article.CountAll(sqlParam)
-	if err != nil {
-		return pageInfo, nil, err
-	}
 	pageInfo.Total = total
 	pageParam := param.PageFindParam
 	pageParam.NoPage = false
@@ -107,6 +103,22 @@ func (a *ArticleService) ArticleDisplayList(param *ArticleDisplayListQueryParam)
 		pageParam.PageSize = 100
 	}
 	pageInfo.FillInfoFromParam(&pageParam)
+	if sqlParam.SearchTerm() != "" {
+		if total == 0 || int64(pageParam.Page-1) > (total-1)/int64(pageParam.PageSize) {
+			return pageInfo, []ArticlePreview{}, nil
+		}
+		pageParam.UseForceOffset = false
+		articles, err := dal.MySqlDB.Article.SearchDisplayable(&pageParam, sqlParam)
+		if err != nil {
+			return pageInfo, nil, err
+		}
+		return pageInfo, publicArticlePreviews(articles), nil
+	}
+
+	topTotal, err := dal.MySqlDB.Article.CountAll(sqlParam)
+	if err != nil {
+		return pageInfo, nil, err
+	}
 	pageOffset := (pageParam.Page - 1) * pageParam.PageSize
 
 	articles := make([]*mysql.ArticleModel, 0, pageParam.PageSize)
