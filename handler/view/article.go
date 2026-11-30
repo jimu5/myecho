@@ -33,7 +33,16 @@ func ArticleDisplayList(c *fiber.Ctx) error {
 	if filterLabel != "" {
 		pageTitle = "筛选结果"
 	}
-	return c.Render("index", respToMap(c, Pagination{PageInfo: pageInfoResp, PageData: data, FilterLabel: filterLabel}, PageMeta{
+	searchFilters := make(map[string]string)
+	for _, key := range []string{"category_uid", "category_name", "tag_uid", "tag_name", "date_from", "date_to", "page_size"} {
+		if value := c.Query(key); value != "" {
+			searchFilters[key] = value
+		}
+	}
+	return c.Render("index", respToMap(c, Pagination{
+		PageInfo: pageInfoResp, PageData: data, FilterLabel: filterLabel,
+		Keyword: c.Query("keyword"), SearchFilters: searchFilters,
+	}, PageMeta{
 		Description: "最近更新的文章列表",
 		Canonical:   absoluteURL(c),
 		OGTitle:     pageTitle,
@@ -108,19 +117,19 @@ func retrieveBySlug(c *fiber.Ctx, articleType model.ArticleType) error {
 
 func renderArticle(c *fiber.Ctx, article *mysql.ArticleModel, queryParam *service.ArticleRetrieveQueryParam) error {
 	queryParam.ID = article.ID
-	queryParam.PasswordUnlocked = service.ValidateArticlePasswordToken(article, c.Cookies(service.ArticlePasswordCookieName(article.ID)))
+	queryParam.PasswordToken = c.Cookies(service.ArticlePasswordCookieName(article.ID))
 	res, err := service.S.Article.ArticleRetrieve(queryParam)
 	if err != nil {
 		if errors.Is(err, service.ErrArticleNotDisplayable) {
 			return NotFound(c)
 		}
 		if errors.Is(err, service.ErrArticlePasswordRequired) {
-			return c.Status(fiber.StatusForbidden).Render("article_password", respToMap(c, *article, PageMeta{
-				Description: articleMetaDescription(article),
-				Canonical:   articleCanonicalURL(c, article),
-				OGTitle:     articleMetaTitle(article),
+			return c.Status(fiber.StatusForbidden).Render("article_password", respToMap(c, res, PageMeta{
+				Description: articleMetaDescription(&res),
+				Canonical:   articleCanonicalURL(c, &res),
+				OGTitle:     articleMetaTitle(&res),
 				OGType:      "article",
-				Image:       articleShareImageURL(c, article.ShareImage),
+				Image:       articleShareImageURL(c, res.ShareImage),
 			}))
 		}
 		return err
@@ -153,6 +162,7 @@ func renderArticle(c *fiber.Ctx, article *mysql.ArticleModel, queryParam *servic
 		JSONLD:      articleJSONLD(c, &res),
 	})
 	data["Comments"] = comments
+	data["CommentReplies"] = commentReplies
 	data["IsAllowComment"] = isAllowComment(res.IsAllowComment)
 	data["PreviousArticle"] = previousArticle
 	data["NextArticle"] = nextArticle
@@ -253,6 +263,29 @@ func renderArticleContent(content string, contentFormat model.ArticleContentForm
 
 func isAllowComment(value *bool) bool {
 	return value == nil || *value
+}
+
+type articleReply struct {
+	*rtype.CommentResponse
+	ParentName string
+}
+
+// Keep replies in thread order without nesting a card for each generation.
+func commentReplies(root rtype.CommentResponse) []articleReply {
+	var replies []articleReply
+	pending := []articleReply{{CommentResponse: &root}}
+	for len(pending) > 0 {
+		last := len(pending) - 1
+		parent := pending[last]
+		pending = pending[:last]
+		if parent.CommentResponse != &root {
+			replies = append(replies, parent)
+		}
+		for i := len(parent.Replies) - 1; i >= 0; i-- {
+			pending = append(pending, articleReply{CommentResponse: &parent.Replies[i], ParentName: parent.AuthorName})
+		}
+	}
+	return replies
 }
 
 func approvedComments(articleUID string) ([]rtype.CommentResponse, error) {

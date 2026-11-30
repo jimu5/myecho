@@ -11,28 +11,29 @@
 <body>
   <div class="reading-progress" aria-hidden="true"><span></span></div>
   {{ include "components/header" }}
-  <main class="container article-shell">
+  <main class="container article-shell" id="main-content" tabindex="-1">
     <article class="article">
       <header class="article-hero">
-        <p class="page-kicker">Article</p>
         <h1 class="article-title">
           {{ Data.Title }}
         </h1>
         <div class="article-meta">
           <span>{{ Data.PostTime.Format("2006年1月2日") }}</span>
-          {{ if Data.UpdatedAt }}
+          {{ if Data.UpdatedAt.After(Data.PostTime) && Data.UpdatedAt.Format("2006-01-02") != Data.PostTime.Format("2006-01-02") }}
           <span>更新于 {{ Data.UpdatedAt.Format("2006年1月2日") }}</span>
           {{ end }}
           <span>{{ Data.ReadCount }} 次阅读</span>
         </div>
+        {{ if Data.Category || len(Data.Tags) > 0 }}
         <div class="article-taxonomy">
           {{ if Data.Category }}
-          <a href="/?category_uid={{ Data.CategoryUID }}" class="article-taxonomy-item">{{ Data.Category.Name }}</a>
+          <a href="/?category_uid={{ Data.CategoryUID | url }}&amp;category_name={{ Data.Category.Name | url }}" class="article-taxonomy-item">{{ Data.Category.Name }}</a>
           {{ end }}
           {{ range Data.Tags }}
-          <a href="/?tag_uid={{ .UID }}" class="article-taxonomy-item">{{ .Name }}</a>
+          <a href="/?tag_uid={{ .UID | url }}&amp;tag_name={{ .Name | url }}" class="article-taxonomy-item">{{ .Name }}</a>
           {{ end }}
         </div>
+        {{ end }}
       </header>
       <div class="article-content" id="article_content">
         {{ Data.Detail.Content | raw }}
@@ -68,10 +69,9 @@
       </nav>
       {{ end }}
 
-      {{ if RelatedArticles }}
+      {{ if len(RelatedArticles) > 0 }}
       <section class="article-related" aria-labelledby="related-articles-title">
         <div class="comments-heading">
-          <p class="page-kicker">Related</p>
           <h2 id="related-articles-title">相关文章</h2>
         </div>
         <div class="article-neighbors">
@@ -92,31 +92,32 @@
 
     <section class="comments-section" id="comments">
       <div class="comments-heading">
-        <p class="page-kicker">Comments</p>
         <h2>评论</h2>
       </div>
+      {{ if len(Comments) > 0 || IsAllowComment }}
       <div class="comment-list">
         {{ range Comments }}
-        <article class="comment-item">
+        <article class="comment-item" id="comment-{{ .ID }}" tabindex="-1">
+          {{ block commentBody(parentName="") }}
           <header>
-            <strong>{{ .AuthorName }}</strong>
+            <div>
+              <strong>{{ .AuthorName }}</strong>
+              {{ if parentName }}回复 <a href="#comment-{{ .ParentID }}">@{{ parentName }}</a>{{ end }}
+            </div>
             <span>{{ .PostTime.Format("2006年1月2日 15:04") }}</span>
           </header>
           <p>{{ .Content }}</p>
           {{ if IsAllowComment }}
           <div class="comment-item-actions">
-            <button class="comment-reply-action" type="button" data-comment-reply data-parent-id="{{ .ID }}" data-author-name="{{ .AuthorName }}" aria-label="回复 {{ .AuthorName }}">回复</button>
+            <button class="comment-reply-action" type="button" data-comment-reply data-parent-id="{{ .ID }}" data-author-name="{{ .AuthorName }}" aria-controls="comment_form" aria-label="回复 {{ .AuthorName }}" hidden>回复</button>
           </div>
           {{ end }}
-          {{ if .Replies }}
+          {{ end }}
+          {{ if len(.Replies) > 0 }}
           <div class="comment-replies">
-            {{ range .Replies }}
-            <article class="comment-item comment-reply">
-              <header>
-                <strong>{{ .AuthorName }}</strong>
-                <span>{{ .PostTime.Format("2006年1月2日 15:04") }}</span>
-              </header>
-              <p>{{ .Content }}</p>
+            {{ range CommentReplies(.) }}
+            <article class="comment-item comment-reply" id="comment-{{ .ID }}" tabindex="-1">
+              {{ yield commentBody(parentName=.ParentName) }}
             </article>
             {{ end }}
           </div>
@@ -128,11 +129,12 @@
         </div>
         {{ end }}
       </div>
+      {{ end }}
       {{ if IsAllowComment }}
-      <form class="comment-form" id="comment_form">
+      <form class="comment-form" id="comment_form" method="post" action="/api/articles/{{ Data.ID }}/comments">
         <input name="parent_id" type="hidden" value="0">
         <div class="comment-reply-context" data-comment-reply-context hidden>
-          <span>正在回复 <strong data-comment-reply-author></strong></span>
+          <span id="comment-reply-target">正在回复 <strong data-comment-reply-author></strong></span>
           <button class="comment-reply-cancel" type="button" data-comment-reply-cancel>取消回复</button>
         </div>
         <div class="comment-form-grid">
@@ -146,7 +148,7 @@
           </label>
         </div>
         <label>
-          <span>网站</span>
+          <span>网站（可选）</span>
           <input name="author_url" type="url" autocomplete="url" maxlength="256">
         </label>
         <label>
@@ -155,9 +157,10 @@
         </label>
         <input class="comment-trap" name="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="comment-form-actions">
-          <button type="submit">提交评论</button>
-          <span class="comment-form-message" aria-live="polite"></span>
+          <button type="submit" disabled>提交评论</button>
+          <span class="comment-form-message" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
+        <noscript><p>请启用 JavaScript 后提交评论。</p></noscript>
       </form>
       {{ else }}
       <p class="comments-closed">本文未开放评论。</p>
@@ -167,13 +170,13 @@
 
   {{ include "components/footer" RequestTimeDuration }}
 
-  <aside class="toc-container" id="article-toc" aria-labelledby="article-toc-title" tabindex="-1">
+  <aside class="toc-container" id="article-toc" aria-labelledby="article-toc-title" tabindex="-1" hidden>
     <div class="toc-title" id="article-toc-title">目录</div>
     <button class="toc-close" type="button" aria-label="关闭文章目录">×</button>
     <div class="toc"></div>
   </aside>
-  <button class="toc-toggle" type="button" aria-label="打开文章目录" aria-expanded="false" aria-controls="article-toc">目录</button>
-  <div class="toc-backdrop" aria-hidden="true" hidden></div>
+  <button class="toc-toggle" type="button" aria-label="打开文章目录" aria-expanded="false" aria-controls="article-toc" hidden>目录</button>
+  <div class="toc-backdrop" aria-hidden="true"></div>
 
   {{ include "components/theme_script" }}
 
@@ -182,34 +185,25 @@
       const articleContent = document.getElementById('article_content');
       const images = articleContent ? articleContent.querySelectorAll('img') : [];
 
-      function copyText(value) {
+      async function copyText(value) {
         if (navigator.clipboard && window.isSecureContext) {
-          try {
-            return navigator.clipboard.writeText(value);
-          } catch (error) {
-            return Promise.reject(error);
-          }
+          return navigator.clipboard.writeText(value);
         }
-        return new Promise(function(resolve, reject) {
-          const helper = document.createElement('textarea');
-          helper.value = value;
-          helper.setAttribute('readonly', '');
-          helper.style.position = 'fixed';
-          helper.style.opacity = '0';
-          document.body.appendChild(helper);
+        const previousFocus = document.activeElement;
+        const helper = document.createElement('textarea');
+        helper.value = value;
+        helper.readOnly = true;
+        helper.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(helper);
+        try {
           helper.select();
-          try {
-            if (document.execCommand('copy')) {
-              resolve();
-            } else {
-              reject(new Error('copy failed'));
-            }
-          } catch (error) {
-            reject(error);
-          } finally {
-            helper.remove();
+          if (!document.execCommand('copy')) {
+            throw new Error('copy failed');
           }
-        });
+        } finally {
+          helper.remove();
+          previousFocus?.focus({ preventScroll: true });
+        }
       }
 
       if (articleContent) {
@@ -261,32 +255,37 @@
       const shareButton = document.getElementById('article-share-button');
       const actionMessage = document.getElementById('article-action-message');
       if (shareButton && actionMessage) {
-        shareButton.addEventListener('click', function() {
-          shareButton.disabled = true;
+        shareButton.addEventListener('click', async function() {
+          if (shareButton.getAttribute('aria-busy') === 'true') {
+            return;
+          }
+          shareButton.setAttribute('aria-busy', 'true');
+          shareButton.setAttribute('aria-disabled', 'true');
           actionMessage.textContent = '';
-          const shareResult = navigator.share
-            ? navigator.share({ title: document.title, url: window.location.href }).then(function() {
-                return 'shared';
-              }).catch(function(error) {
-                if (error && error.name === 'AbortError') {
-                  return Promise.reject(error);
+          delete actionMessage.dataset.state;
+          try {
+            if (navigator.share) {
+              try {
+                await navigator.share({ title: document.title, url: window.location.href });
+                actionMessage.dataset.state = 'success';
+                actionMessage.textContent = '分享已完成。';
+                return;
+              } catch (error) {
+                if (error?.name === 'AbortError') {
+                  return;
                 }
-                return copyText(window.location.href).then(function() {
-                  return 'copied';
-                });
-              })
-            : copyText(window.location.href).then(function() {
-                return 'copied';
-              });
-          shareResult.then(function(result) {
-            actionMessage.textContent = result === 'shared' ? '分享已完成。' : '链接已复制。';
-          }).catch(function(error) {
-            if (!error || error.name !== 'AbortError') {
-              actionMessage.textContent = '分享失败，请稍后重试。';
+              }
             }
-          }).finally(function() {
-            shareButton.disabled = false;
-          });
+            await copyText(window.location.href);
+            actionMessage.dataset.state = 'success';
+            actionMessage.textContent = '链接已复制。';
+          } catch {
+            actionMessage.dataset.state = 'error';
+            actionMessage.textContent = '请从浏览器地址栏复制文章链接。';
+          } finally {
+            shareButton.removeAttribute('aria-disabled');
+            shareButton.removeAttribute('aria-busy');
+          }
         });
       }
 
@@ -332,18 +331,17 @@
       const tocToggle = document.querySelector('.toc-toggle');
       const tocClose = document.querySelector('.toc-close');
       const tocBackdrop = document.querySelector('.toc-backdrop');
+      const compactToc = window.matchMedia('(max-width: 1439px)');
       const progress = document.querySelector('.reading-progress span');
       const headings = document.querySelectorAll('.article-content h1, .article-content h2, .article-content h3, .article-content h4, .article-content h5, .article-content h6');
+      const tocLinks = [];
 
-      if (headings.length === 0) {
-        tocContainer.style.display = 'none';
-        tocToggle.style.display = 'none';
-      } else {
+      if (headings.length > 0) {
         const tocList = document.createElement('ul');
         const headingIDs = new Set();
         headings.forEach((heading, index) => {
           let id = heading.id;
-          if (!id || headingIDs.has(id)) {
+          if (!id || headingIDs.has(id) || document.getElementById(id) !== heading) {
             const baseID = 'heading-' + index;
             id = baseID;
             let suffix = 2;
@@ -354,19 +352,29 @@
             heading.id = id;
           }
           headingIDs.add(id);
+          if (!heading.hasAttribute('tabindex')) {
+            heading.tabIndex = -1;
+          }
           const level = parseInt(heading.tagName.substring(1));
           const item = document.createElement('li');
           const link = document.createElement('a');
           item.className = 'toc-level-' + level;
-          link.href = '#' + id;
+          link.href = '#' + encodeURIComponent(id);
           link.textContent = heading.textContent;
-          link.addEventListener('click', function() {
-            closeToc(true);
+          tocLinks.push(link);
+          link.addEventListener('click', function(event) {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+              return;
+            }
+            closeToc(false);
+            heading.focus({ preventScroll: true });
           });
           item.appendChild(link);
           tocList.appendChild(item);
         });
         toc.appendChild(tocList);
+        tocContainer.hidden = false;
+        tocToggle.hidden = false;
       }
 
       function setTocOpen(open, focusFirstLink) {
@@ -374,7 +382,8 @@
         tocToggle.classList.toggle('active', open);
         tocToggle.setAttribute('aria-expanded', String(open));
         tocToggle.setAttribute('aria-label', open ? '关闭文章目录' : '打开文章目录');
-        tocBackdrop.hidden = !open;
+        tocBackdrop.classList.toggle('active', open);
+        tocContainer.inert = compactToc.matches && !open;
 
         if (open) {
           tocContainer.setAttribute('role', 'dialog');
@@ -388,7 +397,9 @@
           const firstControl = toc.querySelector('a') || tocClose;
           if (firstControl) {
             window.requestAnimationFrame(function() {
-              firstControl.focus();
+              if (tocContainer.classList.contains('active')) {
+                firstControl.focus();
+              }
             });
           }
         }
@@ -436,27 +447,48 @@
           }
         }
       });
-      window.addEventListener('resize', function() {
-        if (window.innerWidth > 1439) {
-          closeToc();
-        }
-      });
+      setTocOpen(false);
+      function syncTocLayout() {
+        const focusInPanel = tocContainer.contains(document.activeElement);
+        closeToc(compactToc.matches && focusInPanel);
+      }
+      if (compactToc.addEventListener) {
+        compactToc.addEventListener('change', syncTocLayout);
+      } else {
+        compactToc.addListener(syncTocLayout);
+      }
 
+      let geometryDirty = true;
+      let articleEnd = 0;
+      let headingOffset = 0;
+      let headingTops = [];
+      let currentLink;
       function updateReadingState() {
-        const scrollTop = window.scrollY || document.documentElement.scrollTop;
-        const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const percent = scrollHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / scrollHeight) * 100)) : 0;
-        progress.style.width = percent + '%';
+        const scrollTop = window.scrollY;
+        if (geometryDirty) {
+          articleEnd = articleContent.getBoundingClientRect().bottom + scrollTop - window.innerHeight;
+          if (headings.length) {
+            headingOffset = parseFloat(getComputedStyle(headings[0]).scrollMarginTop) || 0;
+          }
+          headingTops = Array.from(headings, (heading) => heading.getBoundingClientRect().top + scrollTop);
+          geometryDirty = false;
+        }
+        const fraction = articleEnd > 0 ? Math.min(1, Math.max(0, scrollTop / articleEnd)) : 1;
+        progress.style.transform = 'scaleX(' + fraction + ')';
 
-        let currentID = '';
-        headings.forEach((heading) => {
-          if (heading.getBoundingClientRect().top <= 120) {
-            currentID = heading.id;
+        let nextLink;
+        headingTops.forEach((top, index) => {
+          if (top <= scrollTop + headingOffset + 1) {
+            nextLink = tocLinks[index];
           }
         });
-        toc.querySelectorAll('a').forEach((link) => {
-          link.classList.toggle('active', link.getAttribute('href') === '#' + currentID);
-        });
+        if (currentLink !== nextLink) {
+          currentLink?.classList.remove('active');
+          currentLink?.removeAttribute('aria-current');
+          nextLink?.classList.add('active');
+          nextLink?.setAttribute('aria-current', 'location');
+          currentLink = nextLink;
+        }
       }
       updateReadingState();
       let readingStateFrame = 0;
@@ -470,7 +502,20 @@
         });
       }
       window.addEventListener('scroll', scheduleReadingStateUpdate, { passive: true });
-      window.addEventListener('resize', scheduleReadingStateUpdate);
+      function invalidateReadingGeometry() {
+        geometryDirty = true;
+        scheduleReadingStateUpdate();
+      }
+      window.addEventListener('resize', invalidateReadingGeometry);
+      articleContent.addEventListener('load', invalidateReadingGeometry, true);
+      if (window.ResizeObserver) {
+        const observer = new ResizeObserver(invalidateReadingGeometry);
+        observer.observe(articleContent.closest('.article'));
+        const siteHeader = document.querySelector('.site-header');
+        if (siteHeader) {
+          observer.observe(siteHeader);
+        }
+      }
 
       const commentForm = document.getElementById('comment_form');
       if (commentForm) {
@@ -484,15 +529,11 @@
         let activeReplyButton;
 
         function clearReply(restoreFocus) {
-          if (parentInput) {
-            parentInput.value = '0';
-          }
-          if (replyContext) {
-            replyContext.hidden = true;
-          }
-          if (replyAuthor) {
-            replyAuthor.textContent = '';
-          }
+          parentInput.value = '0';
+          replyContext.hidden = true;
+          replyAuthor.textContent = '';
+          contentInput.removeAttribute('aria-describedby');
+          submitButton.textContent = '提交评论';
           if (restoreFocus && activeReplyButton) {
             activeReplyButton.focus();
           }
@@ -502,30 +543,34 @@
         document.querySelectorAll('[data-comment-reply]').forEach(function(replyButton) {
           replyButton.addEventListener('click', function() {
             activeReplyButton = replyButton;
-            if (parentInput) {
-              parentInput.value = replyButton.dataset.parentId || '0';
+            parentInput.value = replyButton.dataset.parentId;
+            replyAuthor.textContent = '@' + (replyButton.dataset.authorName || '访客');
+            replyContext.hidden = false;
+            contentInput.setAttribute('aria-describedby', 'comment-reply-target');
+            submitButton.textContent = '提交回复';
+            if (!submitButton.disabled) {
+              message.textContent = '';
+              delete message.dataset.state;
             }
-            if (replyAuthor) {
-              replyAuthor.textContent = '@' + (replyButton.dataset.authorName || '访客');
-            }
-            if (replyContext) {
-              replyContext.hidden = false;
-            }
-            if (contentInput) {
-              contentInput.focus();
-            }
+            contentInput.focus();
           });
+          replyButton.hidden = false;
         });
-        if (cancelReplyButton) {
-          cancelReplyButton.addEventListener('click', function() {
-            clearReply(true);
-          });
-        }
+        cancelReplyButton.addEventListener('click', function() {
+          clearReply(true);
+          if (!submitButton.disabled) {
+            message.textContent = '';
+            delete message.dataset.state;
+          }
+        });
 
-        commentForm.addEventListener('submit', function(event) {
+        commentForm.addEventListener('submit', async function(event) {
           event.preventDefault();
+          if (submitButton.disabled) {
+            return;
+          }
           const formData = new FormData(commentForm);
-          const payload = {
+          const comment = {
             author_name: formData.get('author_name'),
             author_email: formData.get('author_email'),
             author_url: formData.get('author_url'),
@@ -533,34 +578,42 @@
             parent_id: Number(formData.get('parent_id')) || 0,
             trap: formData.get('trap') || '',
           };
-          const isReply = payload.parent_id > 0;
-          if (submitButton) {
-            submitButton.disabled = true;
+          const submitFocused = document.activeElement === submitButton;
+          submitButton.disabled = true;
+          submitButton.setAttribute('aria-busy', 'true');
+          message.dataset.state = 'pending';
+          message.textContent = '正在提交…';
+          try {
+            const response = await fetch(commentForm.action, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(comment),
+            });
+            const payload = await response.json().catch(() => null);
+            if (!response.ok || payload?.code !== 0) {
+              const validationMessage = response.status < 500 && typeof payload?.msg === 'string' && payload.msg;
+              message.dataset.state = 'error';
+              message.textContent = validationMessage || '提交失败，请稍后重试。';
+              return;
+            }
+            if (contentInput.value === comment.content && Number(parentInput.value) === comment.parent_id) {
+              contentInput.value = '';
+              clearReply(false);
+            }
+            message.dataset.state = 'success';
+            message.textContent = comment.parent_id ? '回复已提交，等待审核后展示。' : '评论已提交，等待审核后展示。';
+          } catch {
+            message.dataset.state = 'error';
+            message.textContent = '网络连接失败，请检查网络后重试。';
+          } finally {
+            submitButton.disabled = false;
+            submitButton.removeAttribute('aria-busy');
+            if (submitFocused && document.activeElement === document.body) {
+              submitButton.focus({ preventScroll: true });
+            }
           }
-          message.textContent = '提交中...';
-          fetch('/api/articles/{{ Data.ID }}/comments', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          }).then(function(resp) {
-            if (!resp.ok) {
-              return resp.json().catch(function() {
-                return {};
-              }).then(function(payload) {
-                throw new Error(payload.msg || '提交失败，请稍后重试。');
-              });
-            }
-            commentForm.reset();
-            clearReply(false);
-            message.textContent = isReply ? '回复已提交，等待审核后展示。' : '评论已提交，等待审核后展示。';
-          }).catch(function(error) {
-            message.textContent = error && error.message ? error.message : '提交失败，请稍后重试。';
-          }).finally(function() {
-            if (submitButton) {
-              submitButton.disabled = false;
-            }
-          });
         });
+        submitButton.disabled = false;
       }
     });
   </script>

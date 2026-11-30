@@ -359,6 +359,17 @@ func TestFileServiceListUpdateDelete(t *testing.T) {
 	if _, err := (&FileService{}).UpdateFile(fileModel.ID, &UpdateFileParam{FullName: "updated.md", Note: "note"}); err == nil {
 		t.Fatal("UpdateFile() changing extension expected an error")
 	}
+	if err := connect.Database.Exec(`CREATE TRIGGER reject_file_rename BEFORE UPDATE OF name ON files
+		BEGIN SELECT RAISE(ABORT, 'rename rejected'); END`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (&FileService{}).UpdateFile(fileModel.ID, &UpdateFileParam{FullName: "rejected.txt"}); err == nil || !strings.Contains(err.Error(), "rename rejected") {
+		t.Fatalf("UpdateFile() error = %v, want database rejection", err)
+	}
+	stored, err := fileRepo.Get(fileModel.ID)
+	if err != nil || stored.Name != "updated" || stored.Note != "note" {
+		t.Fatalf("file after rejected save = %+v, error = %v", stored, err)
+	}
 	if err := (&FileService{}).Delete(fileModel.ID); err != nil {
 		t.Fatalf("Delete() error = %v", err)
 	}

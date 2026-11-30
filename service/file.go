@@ -99,9 +99,8 @@ func (fs *FileService) UpdateFile(id uint, param *UpdateFileParam) (File, error)
 		return File{}, fmt.Errorf("file extension cannot be changed")
 	}
 	param.FillModel(&file)
-	err = dal.MySqlDB.File.UpdateBasicInfo(&file)
-	if err != nil {
-		return File{}, nil
+	if err := dal.MySqlDB.File.UpdateBasicInfo(&file); err != nil {
+		return File{}, err
 	}
 	f := ModelToFile(&file)
 	return f, nil

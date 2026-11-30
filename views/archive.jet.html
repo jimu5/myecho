@@ -2,15 +2,14 @@
 <html lang="zh-hans">
 
 <head>
-  <title>{{ Settings.GetStringValue("SiteTitle") }} - Archive</title>
+  <title>归档 - {{ Settings.GetStringValue("SiteTitle") }}</title>
   {{ include "components/common_head" }}
 </head>
 
 <body>
   {{ include "components/header" }}
-  <main class="container page-content">
+  <main class="container page-content" id="main-content" tabindex="-1">
     <section class="page-heading">
-      <p class="page-kicker">Archive</p>
       <h1>归档</h1>
     </section>
     <div class="archive-list">
@@ -20,7 +19,7 @@
         <ul>
           {{ range .Articles }}
           <li>
-            <time>{{ .PostTime.Format("1月2日") }}</time>
+            <time datetime="{{ .PostTime.Format("2006-01-02") }}">{{ .PostTime.Format("1月2日") }}</time>
             {{ if .Slug }}
             <a href="/posts/{{ .Slug }}">{{ .Title }}</a>
             {{ else }}
@@ -32,9 +31,8 @@
       </section>
       {{ else }}
       <div class="empty-state">
-        <span class="empty-state-mark" aria-hidden="true"></span>
         <h2>还没有归档</h2>
-        <p>公开文章发布后，会按月份汇总到这里。</p>
+        <a class="empty-state-action" href="/">查看最近文章</a>
       </div>
       {{ end }}
     </div>

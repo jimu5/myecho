@@ -32,7 +32,7 @@ func TestArticleInteractionsPreserveAnchorsAndValidateComments(t *testing.T) {
 	assertContains(t, article, `name="author_email" type="email" autocomplete="email" maxlength="64">`)
 	assertContains(t, article, `name="author_url" type="url" autocomplete="url" maxlength="256"`)
 	assertContains(t, article, `name="content" rows="5" maxlength="2000" required`)
-	assertContains(t, article, `payload.msg || '提交失败，请稍后重试。'`)
+	assertContains(t, article, `validationMessage || '提交失败，请稍后重试。'`)
 }
 
 func TestArticleProvidesContinuousReadingSharingCodeCopyAndReplies(t *testing.T) {
@@ -76,7 +76,7 @@ func TestArticleTocUsesArticleWidthAndFallsBackBeforeOverlap(t *testing.T) {
 	css := readStyle(t)
 	assertContains(t, css, `left: calc(50% + 440px)`)
 	assertContains(t, css, `@media screen and (max-width: 1439px)`)
-	assertContains(t, css, `.toc-container.active`)
+	assertContains(t, css, `.toc-container:not(.active)`)
 	assertContains(t, css, `background: var(--glass-strong-color);`)
 
 	article := readProjectFile(t, "views", "article.jet.html")
@@ -123,68 +123,54 @@ func TestSharedLayoutKeepsShortPagesGrounded(t *testing.T) {
 	assertContains(t, article, `{{ include "components/footer" RequestTimeDuration }}`)
 }
 
-func TestIndexSearchLivesCollapsedInHeadingTools(t *testing.T) {
+func TestIndexSearchProgressivelyEnhancesItsGetForm(t *testing.T) {
 	index := readProjectFile(t, "views", "index.jet.html")
-	assertContains(t, index, `<div class="index-heading-main">`)
-	assertContains(t, index, `<div class="index-heading-title">`)
-	assertContains(t, index, `<div class="index-tools">`)
-	assertContains(t, index, `<form class="article-search" action="/" method="get" role="search" data-search-form>`)
-	assertContains(t, index, `<button class="article-search-toggle" type="button" aria-label="展开搜索" aria-expanded="false">`)
-	assertContains(t, index, `<span class="article-search-icon" aria-hidden="true"></span>`)
-	assertContains(t, index, `<span class="sr-only">搜索</span>`)
-	assertContains(t, index, `<div class="article-search-panel" hidden>`)
-	assertContains(t, index, `<button class="article-search-submit" type="submit" aria-label="提交搜索">`)
-	assertContains(t, index, `<span class="article-search-submit-icon" aria-hidden="true"></span>`)
-	assertNotContains(t, index, `aria-expanded="false">搜索</button>`)
-	assertNotContains(t, index, `type="submit">确认</button>`)
-	assertNotContains(t, index, `</section>
-    <form class="article-search"`)
+	assertContains(t, index, `action="/" method="get" role="search"`)
+	assertContains(t, index, `aria-expanded="false" aria-controls="article-search-panel"`)
+	assertContains(t, index, `id="article-search-panel"`)
+	assertContains(t, index, `name="keyword" type="search"`)
+	assertContains(t, index, `type="submit" aria-label="提交搜索"`)
+	assertNotContains(t, index, `class="article-search-panel" hidden`)
+
+	css := readStyle(t)
+	assertContains(t, css, `:has(.article-search-toggle):has(.article-search-panel [data-search-input])`)
+	assertContains(t, css, `.article-search-panel[inert]`)
+	assertContains(t, css, `grid-template-columns: minmax(0, 1fr) 44px 44px;`)
+	assertNotContains(t, css, `transition: width`)
 }
 
-func TestArchivePagesUseAccurateKickersAndLinkImageFallback(t *testing.T) {
-	category := readProjectFile(t, "views", "category.jet.html")
-	assertContains(t, category, `<p class="page-kicker">Categories</p>`)
-	assertNotContains(t, category, `<p class="page-kicker">Archive</p>`)
+func TestReaderDisclosuresShareInterruptibleReducedMotion(t *testing.T) {
+	css := readStyle(t)
+	for _, token := range []string{"--motion-fast: 100ms;", "--motion-standard: 180ms;", "--motion-ease: cubic-bezier(.2, .8, .2, 1);"} {
+		assertContains(t, css, token)
+	}
+	assertContains(t, css, `visibility 0s linear var(--visibility-delay, 0s)`)
+	assertContains(t, css, `pointer-events: none;`)
+	assertContains(t, css, `@media (prefers-reduced-motion: reduce)`)
+	assertContains(t, css, `transition-delay: 0s !important;`)
+	assertContains(t, css, `transform-origin: left center;`)
+}
 
+func TestCompactShellReservesControlsBeforeDeferredScriptLoads(t *testing.T) {
+	head := readProjectFile(t, "views", "components", "common_head.jet.html")
+	enhancement := strings.Index(head, `setAttribute('data-myecho-js', '')`)
+	stylesheet := strings.Index(head, `href="/static/css/style.css"`)
+	if enhancement < 0 || enhancement > stylesheet {
+		t.Fatal("reader controls must reserve their enhanced layout before styles load")
+	}
+	assertContains(t, head, `onerror="document.documentElement.removeAttribute('data-myecho-js')"`)
+	css := readStyle(t)
+	assertContains(t, css, `:has(.menu-toggle):has(.nav-links)`)
+	assertContains(t, css, `:not(.active) .article-search-panel`)
+	assertContains(t, css, `:root:not([data-myecho-js]) .site-nav`)
+}
+
+func TestLinkCardsProvideImageFallback(t *testing.T) {
 	link := readProjectFile(t, "views", "link.jet.html")
 	assertContains(t, link, `<div class="link-card-image">`)
 	assertContains(t, link, `<span class="link-card-fallback" aria-hidden="true"></span>`)
 	assertContains(t, link, `<img src="{{ .IconURL }}" alt="" loading="lazy" onload="this.nextElementSibling.hidden=true;" onerror="this.hidden=true;">`)
 	assertNotContains(t, link, `style="background-image: url('{{ .IconURL }}');"`)
-}
-
-func TestSearchControlHasCollapsedAndExpandedStates(t *testing.T) {
-	css := readStyle(t)
-	assertContains(t, css, `.index-heading-main {`)
-	assertContains(t, css, `.index-tools {`)
-	assertContains(t, css, `.article-search {`)
-	assertContains(t, css, `width: 44px;`)
-	assertContains(t, css, `overflow: hidden;`)
-	assertContains(t, css, `transition: width 0.22s ease;`)
-	assertContains(t, css, `.article-search.active {
-    width: min(340px, calc(100vw - 40px));
-}`)
-	assertContains(t, css, `.article-search-icon::after`)
-	assertContains(t, css, `.article-search.active .article-search-toggle {
-    display: none;
-}`)
-	assertContains(t, css, `.article-search.closing .article-search-toggle {
-    display: none;
-}`)
-	assertContains(t, css, `.article-search-panel[hidden]`)
-	assertContains(t, css, `.article-search.active .article-search-panel`)
-	assertContains(t, css, `.article-search.closing .article-search-panel`)
-	assertContains(t, css, `opacity: 0;`)
-	assertContains(t, css, `transform: translateX(8px) scaleX(0.98);`)
-	assertContains(t, css, `transition: opacity 0.22s ease, transform 0.22s ease;`)
-	assertContains(t, css, `pointer-events: none;`)
-	assertContains(t, css, `.article-search.active .article-search-toggle`)
-	assertContains(t, css, `grid-template-columns: minmax(0, 1fr) 44px 44px;`)
-	assertContains(t, css, `justify-content: stretch;`)
-	assertContains(t, css, `.index-tools.active {`)
-	assertContains(t, css, `grid-column: 1 / -1;`)
-	assertContains(t, css, `width: 100%;`)
-	assertContains(t, css, `.sr-only {`)
 }
 
 func TestLinkCardsRenderImageFallbackWithoutBlankPanel(t *testing.T) {
@@ -197,42 +183,28 @@ func TestLinkCardsRenderImageFallbackWithoutBlankPanel(t *testing.T) {
 	assertNotContains(t, css, `.link-card-image img:not([hidden]) + .link-card-fallback`)
 }
 
-func TestMainScriptTogglesSearchExpansion(t *testing.T) {
+func TestReaderDisclosureStateKeepsClosedControlsOutOfTabOrder(t *testing.T) {
 	js := readProjectFile(t, "views", "static", "js", "main.js")
-	assertContains(t, js, `document.querySelectorAll('[data-search-form]')`)
-	assertContains(t, js, `setSearchState`)
-	assertContains(t, js, `const finishSearchClose = () =>`)
-	assertContains(t, js, `searchPanel.hidden = false`)
-	assertContains(t, js, `searchPanel.hidden = true`)
-	assertContains(t, js, `searchForm.classList.add('closing')`)
-	assertContains(t, js, `searchPanel.addEventListener('transitionend'`)
-	assertContains(t, js, `window.setTimeout(finishSearchClose`)
-	assertContains(t, js, `searchToggle.setAttribute('aria-expanded', String(open))`)
-	assertContains(t, js, `searchTools?.classList.toggle('active', open)`)
-	assertContains(t, js, `new URLSearchParams(window.location.search)`)
-	assertContains(t, js, `searchInput.focus()`)
-	assertContains(t, js, `closeSearchIfEmpty`)
-	assertContains(t, js, `searchInput.value.trim()`)
-	assertContains(t, js, `document.addEventListener('pointerdown'`)
-	assertContains(t, js, `!searchForm.contains(event.target)`)
-	assertContains(t, js, `searchForm.addEventListener('focusout'`)
-	assertContains(t, js, `document.activeElement`)
+	assertContains(t, js, `navLinks.inert = compact.matches && !open`)
+	assertContains(t, js, `searchPanel.inert = !open`)
+	assertContains(t, js, `setAttribute('aria-expanded', String(open))`)
+	assertContains(t, js, `searchInput.focus({ preventScroll: true })`)
+	assertContains(t, js, `searchToggle.focus({ preventScroll: true })`)
+	assertContains(t, js, `menuToggle.focus({ preventScroll: true })`)
+	assertContains(t, js, `'pointerdown'`)
+	assertContains(t, js, `'focusout'`)
 	assertContains(t, js, `event.key === 'Escape'`)
-}
 
-func TestMainScriptMarksCurrentNavigationAndClosesMobileMenu(t *testing.T) {
-	js := readProjectFile(t, "views", "static", "js", "main.js")
-	assertContains(t, js, `const currentPath = window.location.pathname`)
-	assertContains(t, js, `currentPath === '/'`)
-	assertContains(t, js, `link.setAttribute('aria-current', 'page')`)
-	assertContains(t, js, `!navLinks.contains(event.target) && !menuToggle.contains(event.target)`)
-	assertContains(t, js, `menuToggle.focus()`)
-	assertContains(t, js, `shouldRestoreSearchFocus`)
-	assertContains(t, js, `setSearchState(false, false, true)`)
-	assertContains(t, js, `searchToggle.focus()`)
-
+	header := readProjectFile(t, "views", "components", "header.jet.html")
+	assertContains(t, header, `href="#main-content"`)
+	for _, page := range []string{"index", "404", "category", "tags", "archive", "link", "article", "article_password"} {
+		content := readProjectFile(t, "views", page+".jet.html")
+		assertContains(t, content, `id="main-content" tabindex="-1"`)
+	}
+	assertContains(t, js, `setAttribute('aria-current'`)
 	css := readStyle(t)
 	assertContains(t, css, `#nav ul li a[aria-current="page"]`)
+	assertContains(t, css, `#nav ul li a[aria-current="location"]`)
 }
 
 func TestMobileControlsAndLongContentStayUsable(t *testing.T) {
@@ -252,7 +224,7 @@ func TestMobileControlsAndLongContentStayUsable(t *testing.T) {
 .article-taxonomy-item {`)
 	assertContains(t, css, `.archive-group a {
     min-width: 0;`)
-	assertContains(t, css, `scroll-margin-top: 88px;`)
+	assertContains(t, css, `scroll-margin-top: var(--reader-anchor-offset);`)
 	assertContains(t, css, `#article_content iframe,
 #article_content video,
 #article_content audio,

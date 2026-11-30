@@ -42,8 +42,7 @@ func (fr *FileRepo) Delete(id uint) error {
 }
 
 func (fr *FileRepo) UpdateBasicInfo(file *FileModel) error {
-	err := db.Model(file).Select("name", "extension_name", "note").Updates(file).Error
-	return err
+	return requireAffectedRow(db.Model(file).Select("name", "extension_name", "note").Updates(file))
 }
 
 func (fr *FileRepo) PageQueryByName(param *PageFindParam, name string) ([]*FileModel, error) {

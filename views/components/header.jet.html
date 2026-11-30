@@ -1,4 +1,5 @@
 <header class="site-header">
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
   <div class="container header-inner">
     <a class="site-mark" href="/" aria-label="{{ Settings.GetStringValue("SiteTitle") }} 首页">
       {{ if SiteLogo }}
@@ -16,8 +17,8 @@
       </button>
       {{ end }}
       {{ end }}
-      <button class="menu-toggle" aria-label="打开导航菜单" aria-expanded="false" aria-controls="primary-menu">
-        <span class="hamburger"></span>
+      <button class="menu-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="primary-menu">
+        <span class="hamburger" aria-hidden="true"></span>
       </button>
       <div class="nav-links" id="primary-menu">
           <ul>

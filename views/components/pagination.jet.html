@@ -1,11 +1,11 @@
-<div class="pagination">
+{{ if .TotalPages > 1 && .Page <= .TotalPages }}
+<nav class="pagination" aria-label="文章分页">
   {{ if .Pre }}
-    <a href="{{ .Pre }}">上一页</a>
+    <a href="{{ .Pre }}" rel="prev">上一页</a>
   {{ end }}
-  {{ if .TotalPages }}
-    <span class="pagination-status">第 {{ .Page }} / {{ .TotalPages }} 页</span>
-  {{ end }}
+  <span class="pagination-status" aria-current="page">第 {{ .Page }} / {{ .TotalPages }} 页</span>
   {{ if .Next }}
-    <a href="{{ .Next }}">下一页</a>
+    <a href="{{ .Next }}" rel="next">下一页</a>
   {{ end }}
-</div>
+</nav>
+{{ end }}

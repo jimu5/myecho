@@ -69,6 +69,7 @@ func TestParseFileFullName(t *testing.T) {
 		wantExt  string
 	}{
 		{name: "plain extension", fullName: "avatar.png", wantName: "avatar", wantExt: ".png"},
+		{name: "unicode extension", fullName: "图.图", wantName: "图", wantExt: ".图"},
 		{name: "multi dot", fullName: "archive.tar.gz", wantName: "archive.tar", wantExt: ".gz"},
 		{name: "unicode", fullName: "文章.md", wantName: "文章", wantExt: ".md"},
 		{name: "no extension", fullName: "LICENSE", wantName: "LICENSE", wantExt: ""},

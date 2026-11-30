@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm/clause"
 	"myecho/model"
 	"myecho/utils"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -193,13 +194,14 @@ const (
 )
 
 type ArticleCommonQueryParam struct {
-	CategoryUID *string
-	Status      *ArticleStatus
-	Type        *model.ArticleType
-	Keyword     *string
-	TagUID      *string
-	DateFrom    *time.Time
-	DateTo      *time.Time
+	CategoryUID            *string
+	Status                 *ArticleStatus
+	Type                   *model.ArticleType
+	Keyword                *string
+	TagUID                 *string
+	DateFrom               *time.Time
+	DateTo                 *time.Time
+	SearchProtectedContent bool
 }
 
 type PageFindArticleByNotStatusParam struct {
@@ -236,7 +238,11 @@ func (a *ArticleDBRepo) preCreateQuerySQL(db *gorm.DB, param ArticleCommonQueryP
 	}
 	if param.Keyword != nil && strings.TrimSpace(*param.Keyword) != "" {
 		keyword := "%" + strings.TrimSpace(*param.Keyword) + "%"
-		SqlPrefix = append(SqlPrefix, "(title LIKE ? OR summary LIKE ? OR EXISTS (SELECT 1 FROM article_details WHERE article_details.uid = articles.detail_uid AND article_details.content LIKE ?))")
+		contentMatch := "(summary LIKE ? OR EXISTS (SELECT 1 FROM article_details WHERE article_details.uid = articles.detail_uid AND article_details.content LIKE ?))"
+		if !param.SearchProtectedContent {
+			contentMatch = "(COALESCE(articles.password, '') = '' AND " + contentMatch + ")"
+		}
+		SqlPrefix = append(SqlPrefix, "(title LIKE ? OR "+contentMatch+")")
 		SqlValue = append(SqlValue, keyword, keyword, keyword)
 	}
 	if param.DateFrom != nil {
@@ -507,11 +513,11 @@ func (a *ArticleDBRepo) FindRelatedPosts(article *ArticleModel, limit int) ([]*A
 }
 
 func (a *ArticleDBRepo) DeleteByID(id uint) error {
-	return db.Transaction(func(tx *gorm.DB) error {
-		var article ArticleModel
-		if err := tx.First(&article, id).Error; err != nil {
-			return err
-		}
+	return a.BatchDelete([]uint{id})
+}
+
+func (a *ArticleDBRepo) BatchDelete(ids []uint) error {
+	return a.mutateBatch(ids, func(tx *gorm.DB, article *ArticleModel) error {
 		for _, deletion := range []struct {
 			query *gorm.DB
 			value interface{}
@@ -530,7 +536,7 @@ func (a *ArticleDBRepo) DeleteByID(id uint) error {
 		if err := tx.Exec("DELETE FROM article_tags WHERE article_uid = ?", article.UID).Error; err != nil {
 			return err
 		}
-		if err := tx.Delete(&article).Error; err != nil {
+		if err := requireAffectedRow(tx.Delete(article)); err != nil {
 			return err
 		}
 		return tx.Where("uid = ?", article.DetailUID).Delete(&model.ArticleDetail{}).Error
@@ -575,23 +581,28 @@ func (a *ArticleDBRepo) RecordPublicView(article *ArticleModel) error {
 }
 
 func (a *ArticleDBRepo) BatchUpdateStatus(ids []uint, status ArticleStatus) error {
-	for _, id := range ids {
-		article, err := a.FindByID(id)
-		if err != nil {
-			return err
-		}
-		if err := db.Model(&article).Update("status", int8(status)).Error; err != nil {
-			return err
-		}
-	}
-	return nil
+	return a.mutateBatch(ids, func(tx *gorm.DB, article *ArticleModel) error {
+		return requireAffectedRow(tx.Model(article).Update("status", int8(status)))
+	})
 }
 
-func (a *ArticleDBRepo) BatchDelete(ids []uint) error {
-	for _, id := range ids {
-		if err := a.DeleteByID(id); err != nil {
-			return err
-		}
+func (a *ArticleDBRepo) mutateBatch(ids []uint, mutate func(*gorm.DB, *ArticleModel) error) error {
+	if len(ids) == 0 {
+		return nil
 	}
-	return nil
+	// Take row locks in the same order for overlapping batches.
+	orderedIDs := slices.Clone(ids)
+	slices.Sort(orderedIDs)
+	return db.Transaction(func(tx *gorm.DB) error {
+		for _, id := range slices.Compact(orderedIDs) {
+			article, err := a.TXGet(tx.Clauses(clause.Locking{Strength: "UPDATE"}), id)
+			if err != nil {
+				return err
+			}
+			if err := mutate(tx, &article); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }

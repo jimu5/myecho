@@ -7,6 +7,13 @@ import (
 
 const queryAND = " AND "
 
+func requireAffectedRow(result *gorm.DB) error {
+	if result.Error == nil && result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return result.Error
+}
+
 type PageFindParam struct {
 	Page           int  `json:"page" query:"page"`
 	PageSize       int  `json:"page_size" query:"page_size"`

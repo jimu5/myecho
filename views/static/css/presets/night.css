@@ -116,7 +116,7 @@ body {
 #nav ul li a,
 .article-block-tags a,
 .article-taxonomy-item,
-.tag-cloud a {
+.tag-cloud > a {
     border-radius: var(--radius-sm);
 }
 
@@ -144,7 +144,6 @@ body {
 .article-block:hover {
     border-color: var(--border-strong-color);
     box-shadow: 12px 12px 0 rgba(0, 0, 0, 0.24);
-    transform: translateX(4px);
 }
 
 .article-block h2::before {
@@ -160,7 +159,7 @@ body {
 
 .article-block-tags a,
 .article-taxonomy-item,
-.tag-cloud a {
+.tag-cloud > a {
     border-color: var(--border-strong-color);
     background: transparent;
     color: var(--link-color);
@@ -183,7 +182,7 @@ body {
     color: var(--on-action-color);
 }
 
-.category-list li a,
+.category-list li:not(.empty-state) > a,
 .link-card,
 .archive-group,
 .article-neighbor,

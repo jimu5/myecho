@@ -25,6 +25,42 @@ type spyViews struct {
 	data     interface{}
 }
 
+func TestLockedArticlePageShowsOnlyPublicMetadata(t *testing.T) {
+	setupViewThemeTestDB(t)
+	useViewSettings(t, map[string]string{"SiteDescription": "Blog description"})
+	views := &spyViews{}
+	app := fiber.New(fiber.Config{Views: views})
+	app.Get("/posts/:slug", PostRetrieveBySlug)
+	for _, tc := range []struct{ slug, seo, wantDescription string }{
+		{"without-seo", "", "Blog description"},
+		{"with-seo", "An author's public description", "An author's public description"},
+	} {
+		article := &mysql.ArticleModel{
+			Title: "Members' notes", Slug: tc.slug, SEODescription: tc.seo,
+			Password: "fixture", Summary: "Members-only excerpt", Detail: &model.ArticleDetail{Content: "Members-only body"},
+		}
+		if err := (&mysql.ArticleDBRepo{}).Create(article); err != nil {
+			t.Fatal(err)
+		}
+		resp, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/posts/"+article.Slug, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != fiber.StatusForbidden || views.template != "article_password" {
+			t.Fatalf("status = %d, template = %s", resp.StatusCode, views.template)
+		}
+		data := views.data.(fiber.Map)
+		preview := data["Data"].(mysql.ArticleModel)
+		if preview.Title != article.Title || preview.Password != "" || preview.Summary != "" || preview.Detail != nil {
+			t.Fatalf("locked theme data = %+v", preview)
+		}
+		if got := data["Meta"].(PageMeta).Description; got != tc.wantDescription {
+			t.Errorf("description = %q, want %q", got, tc.wantDescription)
+		}
+	}
+}
+
 func (s *spyViews) Load() error {
 	return nil
 }
@@ -148,7 +184,7 @@ func TestArticlePagesRenderListAndDetail(t *testing.T) {
 		t.Fatalf("list status=%d template=%q", resp.StatusCode, listViews.template)
 	}
 	listData := listViews.data.(fiber.Map)["Data"].(Pagination)
-	articles := listData.PageData.([]*mysql.ArticleModel)
+	articles := listData.PageData.([]service.ArticlePreview)
 	if len(articles) != 2 || articles[0].Title != "HTML" || articles[1].Title != "Public" {
 		t.Fatalf("list articles = %+v", articles)
 	}

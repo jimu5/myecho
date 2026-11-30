@@ -2,36 +2,37 @@
 <html lang="zh-hans">
 
 <head>
-  <title>{{ Settings.GetStringValue("SiteTitle") }}</title>
+  <title>{{ if Data.FilterLabel }}{{ Data.FilterLabel }} - {{ end }}{{ Settings.GetStringValue("SiteTitle") }}</title>
   {{ include "components/common_head" }}
 </head>
 
 <body>
   {{ include "components/header" }}
-  <main class="container page-content index-content">
+  <main class="container page-content index-content" id="main-content" tabindex="-1">
     <section class="page-heading index-heading">
       <div class="index-heading-main">
         <div class="index-heading-title">
           {{ if Data.FilterLabel }}
-          <p class="page-kicker">Filtered</p>
           <h1>筛选结果</h1>
           {{ else }}
-          <p class="page-kicker">Journal</p>
           <h1>最近更新</h1>
           {{ end }}
         </div>
         <div class="index-tools">
           <form class="article-search" action="/" method="get" role="search" data-search-form>
-            <button class="article-search-toggle" type="button" aria-label="展开搜索" aria-expanded="false">
+            {{ range key, value := Data.SearchFilters }}
+            <input type="hidden" name="{{ key }}" value="{{ value }}">
+            {{ end }}
+            <button class="article-search-toggle" type="button" aria-expanded="false" aria-controls="article-search-panel">
               <span class="article-search-icon" aria-hidden="true"></span>
-              <span class="sr-only">搜索</span>
+              搜索
             </button>
-            <div class="article-search-panel" hidden>
-              <input name="keyword" type="search" placeholder="搜索标题或摘要" aria-label="搜索标题或摘要" data-search-input>
-              <button class="article-search-close" type="button" aria-label="收起搜索">×</button>
+            <div class="article-search-panel" id="article-search-panel">
+              <input name="keyword" type="search" value="{{ Data.Keyword }}" placeholder="搜索文章" aria-label="搜索文章" enterkeyhint="search" data-search-input>
               <button class="article-search-submit" type="submit" aria-label="提交搜索">
                 <span class="article-search-submit-icon" aria-hidden="true"></span>
               </button>
+              <button class="article-search-close" type="button" aria-label="收起搜索">×</button>
             </div>
           </form>
         </div>
@@ -44,19 +45,22 @@
       {{ end }}
     </section>
     <section class="article-list" aria-label="文章列表">
-      {{ if Data.PageInfo.Total }}
+      {{ if len(Data.PageData) > 0 }}
       {{ include "components/articles" Data.PageData}}
       {{ else }}
-        {{ if Data.FilterLabel }}
         <div class="empty-state">
-          <span class="empty-state-mark" aria-hidden="true"></span>
+          {{ if Data.PageInfo.Total }}
+          <h2>这一页没有文章</h2>
+          <a class="empty-state-action" href="{{ Data.PageInfo.First }}">返回第一页</a>
+          {{ else if Data.FilterLabel }}
           <h2>没有找到匹配的文章</h2>
-          <p>可以调整关键词或筛选条件后再试。</p>
+          <p>试试其他关键词，或清除筛选查看全部文章。</p>
           <a class="empty-state-action" href="/">查看全部文章</a>
+          {{ else }}
+          <h2>还没有公开文章</h2>
+          <a class="empty-state-action" href="/rss.xml">通过 RSS 订阅更新</a>
+          {{ end }}
         </div>
-        {{ else }}
-        {{ include "components/articles" Data.PageData}}
-        {{ end }}
       {{ end }}
     </section>
     {{ include "components/pagination" Data.PageInfo}}

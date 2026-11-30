@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path"
+	"strings"
 )
 
 func GetFileMD5(filePath string) (string, error) {
@@ -32,8 +33,6 @@ func CreateDirIfNotExist(dirPath string) error {
 }
 
 func ParseFileFullName(fullName string) (string, string) {
-	fileNameRune := []rune(fullName)
-	extName := path.Ext(string(fileNameRune))
-	name := string(fileNameRune[0 : len(fileNameRune)-len(extName)])
-	return name, extName
+	extension := path.Ext(fullName)
+	return strings.TrimSuffix(fullName, extension), extension
 }
