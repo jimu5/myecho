@@ -53,15 +53,16 @@ func Dashboard(c *fiber.Ctx) error {
 	}
 	now := time.Now()
 	scheduledUntil := now.AddDate(0, 0, 7)
+	postTime := mysql.ArticlePostTimeSQL(connect.Database)
 	scheduled := connect.Database.Model(&model.Article{}).
-		Where("status IN ? AND post_time > ? AND post_time <= ?",
+		Where("status IN ? AND "+postTime+" > ? AND "+postTime+" <= ?",
 			[]int8{int8(mysql.ARTILCE_STATUS_PUBLIC), int8(mysql.ARTICLE_STATUS_TOP)},
-			now,
-			scheduledUntil)
+			mysql.ArticlePostTimeBound(connect.Database, now),
+			mysql.ArticlePostTimeBound(connect.Database, scheduledUntil))
 	if err := scheduled.Count(&result.ScheduledCount).Error; err != nil {
 		return err
 	}
-	if err := scheduled.Order("post_time asc, id asc").
+	if err := scheduled.Order(postTime + " ASC, articles.id ASC").
 		Find(&result.ScheduledArticles).Error; err != nil {
 		return err
 	}
@@ -84,7 +85,7 @@ func Dashboard(c *fiber.Ctx) error {
 		return err
 	}
 	if err := connect.Database.Model(&model.Article{}).
-		Order("read_count desc, comment_count desc, post_time desc").
+		Order("read_count desc, comment_count desc, " + mysql.NewestArticleOrder(connect.Database)).
 		Limit(5).
 		Find(&result.PopularArticles).Error; err != nil {
 		return err

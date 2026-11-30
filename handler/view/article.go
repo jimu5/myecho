@@ -28,20 +28,33 @@ func ArticleDisplayList(c *fiber.Ctx) error {
 		return err
 	}
 	pageInfoResp := getPageInfoRespByMysqlPageInfo(c, &pageInfo)
-	filterLabel := articleFilterLabel(c)
+	query := c.Queries()
+	filterLabel := articleFilterLabel(query)
 	pageTitle := "最近更新"
-	if filterLabel != "" {
+	keyword := strings.TrimSpace(query["keyword"])
+	if keyword != "" {
+		pageTitle = "搜索结果"
+	} else if filterLabel != "" {
 		pageTitle = "筛选结果"
 	}
 	searchFilters := make(map[string]string)
 	for _, key := range []string{"category_uid", "category_name", "tag_uid", "tag_name", "date_from", "date_to", "page_size"} {
-		if value := c.Query(key); value != "" {
+		if value := query[key]; value != "" {
 			searchFilters[key] = value
+		}
+	}
+	var siteSearchURL string
+	if keyword != "" && pageInfo.Total == 0 {
+		for _, key := range []string{"category_uid", "tag_uid", "date_from", "date_to"} {
+			if strings.TrimSpace(searchFilters[key]) != "" {
+				siteSearchURL = "/?keyword=" + url.QueryEscape(keyword)
+				break
+			}
 		}
 	}
 	return c.Render("index", respToMap(c, Pagination{
 		PageInfo: pageInfoResp, PageData: data, FilterLabel: filterLabel,
-		Keyword: c.Query("keyword"), SearchFilters: searchFilters,
+		Keyword: keyword, SearchFilters: searchFilters, SiteSearchURL: siteSearchURL,
 	}, PageMeta{
 		Description: "最近更新的文章列表",
 		Canonical:   absoluteURL(c),
@@ -49,31 +62,31 @@ func ArticleDisplayList(c *fiber.Ctx) error {
 	}))
 }
 
-func articleFilterLabel(c *fiber.Ctx) string {
+func articleFilterLabel(query map[string]string) string {
 	filters := make([]string, 0, 5)
-	if keyword := strings.TrimSpace(c.Query("keyword")); keyword != "" {
+	if keyword := strings.TrimSpace(query["keyword"]); keyword != "" {
 		filters = append(filters, "关键词“"+keyword+"”")
 	}
-	if categoryUID := strings.TrimSpace(c.Query("category_uid")); categoryUID != "" {
-		categoryName := strings.TrimSpace(c.Query("category_name"))
+	if categoryUID := strings.TrimSpace(query["category_uid"]); categoryUID != "" {
+		categoryName := strings.TrimSpace(query["category_name"])
 		if categoryName == "" {
 			filters = append(filters, "所选分类")
 		} else {
 			filters = append(filters, "分类“"+categoryName+"”")
 		}
 	}
-	if tagUID := strings.TrimSpace(c.Query("tag_uid")); tagUID != "" {
-		tagName := strings.TrimSpace(c.Query("tag_name"))
+	if tagUID := strings.TrimSpace(query["tag_uid"]); tagUID != "" {
+		tagName := strings.TrimSpace(query["tag_name"])
 		if tagName == "" {
 			filters = append(filters, "所选标签")
 		} else {
 			filters = append(filters, "标签“"+tagName+"”")
 		}
 	}
-	if dateFrom := strings.TrimSpace(c.Query("date_from")); dateFrom != "" {
+	if dateFrom := strings.TrimSpace(query["date_from"]); dateFrom != "" {
 		filters = append(filters, "从 "+dateFrom)
 	}
-	if dateTo := strings.TrimSpace(c.Query("date_to")); dateTo != "" {
+	if dateTo := strings.TrimSpace(query["date_to"]); dateTo != "" {
 		filters = append(filters, "到 "+dateTo)
 	}
 	return strings.Join(filters, " · ")

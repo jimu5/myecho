@@ -90,10 +90,6 @@ func (a *ArticleService) ArticleDisplayList(param *ArticleDisplayListQueryParam)
 	if err != nil {
 		return pageInfo, nil, err
 	}
-	topTotal, err := dal.MySqlDB.Article.CountAll(sqlParam)
-	if err != nil {
-		return pageInfo, nil, err
-	}
 	pageInfo.Total = total
 	pageParam := param.PageFindParam
 	pageParam.NoPage = false
@@ -107,6 +103,22 @@ func (a *ArticleService) ArticleDisplayList(param *ArticleDisplayListQueryParam)
 		pageParam.PageSize = 100
 	}
 	pageInfo.FillInfoFromParam(&pageParam)
+	if sqlParam.SearchTerm() != "" {
+		if total == 0 || int64(pageParam.Page-1) > (total-1)/int64(pageParam.PageSize) {
+			return pageInfo, []ArticlePreview{}, nil
+		}
+		pageParam.UseForceOffset = false
+		articles, err := dal.MySqlDB.Article.SearchDisplayable(&pageParam, sqlParam)
+		if err != nil {
+			return pageInfo, nil, err
+		}
+		return pageInfo, publicArticlePreviews(articles), nil
+	}
+
+	topTotal, err := dal.MySqlDB.Article.CountAll(sqlParam)
+	if err != nil {
+		return pageInfo, nil, err
+	}
 	pageOffset := (pageParam.Page - 1) * pageParam.PageSize
 
 	articles := make([]*mysql.ArticleModel, 0, pageParam.PageSize)
@@ -314,11 +326,11 @@ func BuildArticleCommonQueryParam(categoryUID, keyword, tagUID *string, dateFrom
 		Keyword:     keyword,
 		TagUID:      tagUID,
 	}
-	from, err := parseArticleQueryDate(dateFrom, false)
+	from, err := parseArticleQueryDate(dateFrom, false, time.Local)
 	if err != nil {
 		return param, err
 	}
-	to, err := parseArticleQueryDate(dateTo, true)
+	to, err := parseArticleQueryDate(dateTo, true, time.Local)
 	if err != nil {
 		return param, err
 	}
@@ -327,21 +339,43 @@ func BuildArticleCommonQueryParam(categoryUID, keyword, tagUID *string, dateFrom
 	return param, nil
 }
 
-func parseArticleQueryDate(value string, endOfDay bool) (*time.Time, error) {
+func parseArticleQueryDate(value string, endOfDay bool, location *time.Location) (*time.Time, error) {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return nil, nil
 	}
-	layouts := []string{time.RFC3339, "2006-01-02T15:04:05Z07:00", "2006-01-02 15:04:05", "2006-01-02"}
+	if day, err := time.Parse(time.DateOnly, value); err == nil {
+		if endOfDay {
+			end := articleDayStart(day.AddDate(0, 0, 1), location).Add(-time.Nanosecond)
+			return &end, nil
+		}
+		start := articleDayStart(day, location)
+		return &start, nil
+	}
+	layouts := []string{time.RFC3339, "2006-01-02 15:04:05"}
 	for _, layout := range layouts {
-		t, err := time.ParseInLocation(layout, value, time.Local)
-		if err != nil {
-			continue
+		t, err := time.ParseInLocation(layout, value, location)
+		if err == nil {
+			return &t, nil
 		}
-		if endOfDay && layout == "2006-01-02" {
-			t = t.Add(24*time.Hour - time.Nanosecond)
-		}
-		return &t, nil
 	}
 	return nil, errors.New("date format must be YYYY-MM-DD or RFC3339")
+}
+
+// A local date may start at a clock transition or have two midnights.
+// Walk offsets from the preceding UTC day to find its first real instant.
+func articleDayStart(day time.Time, location *time.Location) time.Time {
+	cursor := day.AddDate(0, 0, -1).In(location)
+	for {
+		_, offset := cursor.Zone()
+		midnight := day.Add(-time.Duration(offset) * time.Second).In(location)
+		if midnight.Before(cursor) {
+			return cursor
+		}
+		_, next := cursor.ZoneBounds()
+		if next.IsZero() || !next.After(cursor) || midnight.Before(next) {
+			return midnight
+		}
+		cursor = next
+	}
 }

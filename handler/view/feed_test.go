@@ -46,7 +46,7 @@ func TestRSSAndSitemapOnlyIncludeDisplayableArticles(t *testing.T) {
 	publicArticle := &mysql.ArticleModel{Title: "Public", Slug: "public-post", Type: model.ArticleTypePost, Summary: "public summary", Status: int8(mysql.ARTILCE_STATUS_PUBLIC), PostTime: time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC), Detail: &model.ArticleDetail{Content: "public"}}
 	draftArticle := &mysql.ArticleModel{Title: "Draft", Status: int8(mysql.ARTICLE_STATUS_DRAFT), PostTime: time.Date(2026, 5, 2, 10, 0, 0, 0, time.UTC), Detail: &model.ArticleDetail{Content: "draft"}}
 	pageArticle := &mysql.ArticleModel{Title: "About", Slug: "about", Type: model.ArticleTypePage, Status: int8(mysql.ARTILCE_STATUS_PUBLIC), PostTime: time.Date(2026, 5, 3, 10, 0, 0, 0, time.UTC), Detail: &model.ArticleDetail{Content: "about"}}
-	futureArticle := &mysql.ArticleModel{Title: "Future", Slug: "future-post", Type: model.ArticleTypePost, Status: int8(mysql.ARTILCE_STATUS_PUBLIC), PostTime: time.Now().Add(24 * time.Hour), Detail: &model.ArticleDetail{Content: "future"}}
+	futureArticle := &mysql.ArticleModel{Title: "Future", Slug: "future-post", Type: model.ArticleTypePost, Status: int8(mysql.ARTILCE_STATUS_PUBLIC), PostTime: time.Now().Add(time.Hour).In(time.FixedZone("UTC-12", -12*60*60)), Detail: &model.ArticleDetail{Content: "future"}}
 	if err := repo.Create(publicArticle); err != nil {
 		t.Fatalf("create public article: %v", err)
 	}

@@ -112,18 +112,18 @@ func Sitemap(c *fiber.Ctx) error {
 
 func feedArticles() ([]mysql.ArticleModel, error) {
 	articles := make([]mysql.ArticleModel, 0)
-	err := connect.Database.Model(&mysql.ArticleModel{}).
-		Where("status in ? AND type = ? AND post_time <= ?", displayableStatuses(), model.ArticleTypePost, time.Now()).
-		Order("post_time desc").
+	err := connect.Database.Model(&mysql.ArticleModel{}).Scopes(mysql.PublishedArticles).
+		Where("type = ?", model.ArticleTypePost).
+		Order(mysql.NewestArticleOrder(connect.Database)).
 		Find(&articles).Error
 	return articles, err
 }
 
 func sitemapArticles() ([]mysql.ArticleModel, error) {
 	articles := make([]mysql.ArticleModel, 0)
-	err := connect.Database.Model(&mysql.ArticleModel{}).
-		Where("status in ? AND type in ? AND post_time <= ?", displayableStatuses(), []model.ArticleType{model.ArticleTypePost, model.ArticleTypePage}, time.Now()).
-		Order("post_time desc").
+	err := connect.Database.Model(&mysql.ArticleModel{}).Scopes(mysql.PublishedArticles).
+		Where("type in ?", []model.ArticleType{model.ArticleTypePost, model.ArticleTypePage}).
+		Order(mysql.NewestArticleOrder(connect.Database)).
 		Find(&articles).Error
 	return articles, err
 }
