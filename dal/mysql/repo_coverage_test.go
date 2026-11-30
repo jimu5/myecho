@@ -174,7 +174,8 @@ func TestArticleRepoQueriesMutationsAndReadCount(t *testing.T) {
 	if err := db.Model(&CategoryModel{}).Where("uid = ?", childCategory.UID).Update("count", 0).Error; err != nil {
 		t.Fatalf("simulate legacy top category count: %v", err)
 	}
-	if err := repo.BatchUpdateStatus([]uint{topArticle.ID}, ARTICLE_STATUS_DRAFT); err != nil {
+	ids := []uint{topArticle.ID, futureArticle.ID, topArticle.ID}
+	if err := repo.BatchUpdateStatus(ids, ARTICLE_STATUS_DRAFT); err != nil {
 		t.Fatalf("BatchUpdateStatus() error = %v", err)
 	}
 	updatedTop, err := repo.FindByID(topArticle.ID)
@@ -184,14 +185,23 @@ func TestArticleRepoQueriesMutationsAndReadCount(t *testing.T) {
 	if updatedTop.Status != int8(ARTICLE_STATUS_DRAFT) {
 		t.Fatalf("top status = %d, want draft", updatedTop.Status)
 	}
+	updatedFuture, err := repo.FindByID(futureArticle.ID)
+	if err != nil || updatedFuture.Status != int8(ARTICLE_STATUS_DRAFT) {
+		t.Fatalf("scheduled article after batch update: status=%d err=%v, want draft", updatedFuture.Status, err)
+	}
 	if err := db.Where("uid = ?", childCategory.UID).First(&countedChild).Error; err != nil {
 		t.Fatalf("reload child category count: %v", err)
 	}
 	if countedChild.Count != 0 {
 		t.Fatalf("child category count = %d after top becomes draft, want 0", countedChild.Count)
 	}
-	if err := repo.BatchDelete([]uint{topArticle.ID}); err != nil {
+	if err := repo.BatchDelete(ids); err != nil {
 		t.Fatalf("BatchDelete() error = %v", err)
+	}
+	for _, id := range []uint{topArticle.ID, futureArticle.ID} {
+		if _, err := repo.FindByID(id); !errors.Is(err, gorm.ErrRecordNotFound) {
+			t.Fatalf("FindByID(%d) after batch delete: err=%v, want ErrRecordNotFound", id, err)
+		}
 	}
 }
 
@@ -393,6 +403,9 @@ func TestFileRepoQueriesAndMutations(t *testing.T) {
 	if err := repo.UpdateBasicInfo(first); err != nil {
 		t.Fatalf("UpdateBasicInfo() error = %v", err)
 	}
+	if err := repo.UpdateBasicInfo(first); err != nil {
+		t.Fatalf("UpdateBasicInfo(unchanged file) error = %v", err)
+	}
 	if total, err := repo.CountByName("avatar"); err != nil || total != 1 {
 		t.Fatalf("CountByName(avatar) total=%d err=%v, want 1 nil", total, err)
 	}
@@ -418,6 +431,9 @@ func TestFileRepoQueriesAndMutations(t *testing.T) {
 	}
 	if err := repo.Delete(first.ID); err != nil {
 		t.Fatalf("Delete() error = %v", err)
+	}
+	if err := repo.UpdateBasicInfo(first); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("UpdateBasicInfo(deleted file) error = %v, want ErrRecordNotFound", err)
 	}
 }
 

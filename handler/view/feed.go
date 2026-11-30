@@ -11,6 +11,7 @@ import (
 	"myecho/dal/connect"
 	"myecho/dal/mysql"
 	"myecho/model"
+	"myecho/service"
 )
 
 type rssDoc struct {
@@ -59,11 +60,16 @@ func RSS(c *fiber.Ctx) error {
 	items := make([]rssItem, 0, len(articles))
 	for _, article := range articles {
 		link := baseURL + articlePublicPath(article)
+		preview := service.PublicArticlePreview(article)
+		description := preview.Summary
+		if preview.IsPasswordProtected {
+			description = "阅读这篇文章需要密码。"
+		}
 		items = append(items, rssItem{
 			Title:       article.Title,
 			Link:        link,
 			GUID:        link,
-			Description: article.Summary,
+			Description: description,
 			PubDate:     article.PostTime.Format(time.RFC1123Z),
 		})
 	}

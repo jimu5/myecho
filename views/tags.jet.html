@@ -2,28 +2,26 @@
 <html lang="zh-hans">
 
 <head>
-  <title>{{ Settings.GetStringValue("SiteTitle") }} - Tags</title>
+  <title>标签 - {{ Settings.GetStringValue("SiteTitle") }}</title>
   {{ include "components/common_head" }}
 </head>
 
 <body>
   {{ include "components/header" }}
-  <main class="container page-content">
+  <main class="container page-content" id="main-content" tabindex="-1">
     <section class="page-heading">
-      <p class="page-kicker">Tags</p>
       <h1>标签</h1>
     </section>
     <div class="tag-cloud">
       {{ range Data }}
-      <a href="/?tag_uid={{ .UID }}">
+      <a href="/?tag_uid={{ .UID | url }}&amp;tag_name={{ .Name | url }}">
         <span>{{ .Name }}</span>
         <small>{{ .Count }} 篇</small>
       </a>
       {{ else }}
       <div class="empty-state">
-        <span class="empty-state-mark" aria-hidden="true"></span>
         <h2>还没有标签</h2>
-        <p>文章标签建立后，会在这里形成更细的阅读入口。</p>
+        <a class="empty-state-action" href="/">查看最近文章</a>
       </div>
       {{ end }}
     </div>

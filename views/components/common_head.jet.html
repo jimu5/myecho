@@ -1,6 +1,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#faf9f5" data-myecho-theme-color>
+<script>document.documentElement.setAttribute('data-myecho-js', '');</script>
 {{ if Theme }}
 {{ if SupportsColorMode }}
 <script>
@@ -70,4 +71,4 @@
     </style>
   {{ end }}
 {{ end }}
-<script src="/static/js/main.js" defer></script>
+<script src="/static/js/main.js" defer onerror="document.documentElement.removeAttribute('data-myecho-js')"></script>

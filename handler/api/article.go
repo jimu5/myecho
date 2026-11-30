@@ -34,9 +34,14 @@ func ArticleDisplayList(c *fiber.Ctx) error {
 		return err
 	}
 	pageInfo, articles, err := service.S.Article.ArticleDisplayList(&queryParam)
-	res := rtype.MultiModelToArticleResponse(articles)
 	if err != nil {
 		return err
+	}
+	res := make([]*rtype.ArticleResponse, 0, len(articles))
+	for _, article := range articles {
+		response := rtype.ModelToArticleResponse(&article.ArticleModel)
+		response.IsPasswordProtected = article.IsPasswordProtected
+		res = append(res, response)
 	}
 	return handler.PaginateData(c, pageInfo, res)
 }
@@ -64,6 +69,7 @@ func ArticleAllList(c *fiber.Ctx) error {
 	if err != nil {
 		return ValidateErrorResponse(c, err.Error())
 	}
+	sqlCommonParam.SearchProtectedContent = true
 	sqlCommonParam.Type = queryParam.Type
 	if queryParam.Status != nil {
 		sqlCommonParam.Status = queryParam.Status
@@ -179,7 +185,7 @@ func ArticleRetrieve(c *fiber.Ctx) error {
 	}
 	queryParam.ID = article.ID
 	queryParam.IncludeNonPublic = isAdminRequest(c)
-	queryParam.PasswordUnlocked = queryParam.IncludeNonPublic || service.ValidateArticlePasswordToken(&article, c.Cookies(service.ArticlePasswordCookieName(article.ID)))
+	queryParam.PasswordToken = c.Cookies(service.ArticlePasswordCookieName(article.ID))
 	article, err = service.S.Article.ArticleRetrieve(&queryParam)
 	if err != nil {
 		if stderrors.Is(err, service.ErrArticleNotDisplayable) {

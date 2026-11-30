@@ -33,10 +33,10 @@ type ArticleDisplayListQueryParam struct {
 }
 
 type ArticleRetrieveQueryParam struct {
-	ID               uint `json:"id"`
-	NoRead           bool `query:"no_read"`
-	IncludeNonPublic bool `json:"-"`
-	PasswordUnlocked bool `json:"-"`
+	ID               uint   `json:"id" query:"-"`
+	NoRead           bool   `query:"no_read"`
+	IncludeNonPublic bool   `json:"-" query:"-"`
+	PasswordToken    string `json:"-" query:"-"`
 }
 
 var ErrArticleNotDisplayable = errors.New("article is not displayable")
@@ -48,7 +48,31 @@ const (
 	ArticlePasswordCookiePrefix = "myecho_article_unlock_"
 )
 
-func (a *ArticleService) ArticleDisplayList(param *ArticleDisplayListQueryParam) (mysql.PageInfo, []*mysql.ArticleModel, error) {
+// ArticlePreview carries the public article fields used by themes, without a password hash or protected text.
+type ArticlePreview struct {
+	mysql.ArticleModel
+	IsPasswordProtected bool
+}
+
+func PublicArticlePreview(article mysql.ArticleModel) ArticlePreview {
+	protected := article.Password != ""
+	if protected {
+		article.Password = ""
+		article.Summary = ""
+		article.Detail = nil
+	}
+	return ArticlePreview{ArticleModel: article, IsPasswordProtected: protected}
+}
+
+func publicArticlePreviews(articles []*mysql.ArticleModel) []ArticlePreview {
+	previews := make([]ArticlePreview, 0, len(articles))
+	for _, article := range articles {
+		previews = append(previews, PublicArticlePreview(*article))
+	}
+	return previews
+}
+
+func (a *ArticleService) ArticleDisplayList(param *ArticleDisplayListQueryParam) (mysql.PageInfo, []ArticlePreview, error) {
 	status := mysql.ARTICLE_STATUS_TOP
 	articleType := model.ArticleTypePost
 	pageInfo := mysql.PageInfo{}
@@ -100,7 +124,7 @@ func (a *ArticleService) ArticleDisplayList(param *ArticleDisplayListQueryParam)
 
 	restLimit := pageParam.PageSize - len(articles)
 	if restLimit == 0 {
-		return pageInfo, articles, nil
+		return pageInfo, publicArticlePreviews(articles), nil
 	}
 	restOffset := pageOffset - int(topTotal)
 	if restOffset < 0 {
@@ -117,7 +141,7 @@ func (a *ArticleService) ArticleDisplayList(param *ArticleDisplayListQueryParam)
 		return pageInfo, nil, err
 	}
 	articles = append(articles, restArticles...)
-	return pageInfo, articles, nil
+	return pageInfo, publicArticlePreviews(articles), nil
 }
 
 func (a *ArticleService) ArticleRetrieve(param *ArticleRetrieveQueryParam) (mysql.ArticleModel, error) {
@@ -128,8 +152,8 @@ func (a *ArticleService) ArticleRetrieve(param *ArticleRetrieveQueryParam) (mysq
 	if !param.IncludeNonPublic && !IsArticlePubliclyVisible(article.Status, article.PostTime) {
 		return mysql.ArticleModel{}, ErrArticleNotDisplayable
 	}
-	if !param.IncludeNonPublic && article.Password != "" && !param.PasswordUnlocked {
-		return mysql.ArticleModel{}, ErrArticlePasswordRequired
+	if !param.IncludeNonPublic && article.Password != "" && !ValidateArticlePasswordToken(&article, param.PasswordToken) {
+		return PublicArticlePreview(article).ArticleModel, ErrArticlePasswordRequired
 	}
 	if !param.NoRead && IsArticlePubliclyVisible(article.Status, article.PostTime) {
 		go func() {
@@ -148,8 +172,12 @@ func (a *ArticleService) PostNeighbors(article *mysql.ArticleModel) (*mysql.Arti
 	return dal.MySqlDB.Article.FindPostNeighbors(article)
 }
 
-func (a *ArticleService) RelatedPosts(article *mysql.ArticleModel) ([]*mysql.ArticleModel, error) {
-	return dal.MySqlDB.Article.FindRelatedPosts(article, 3)
+func (a *ArticleService) RelatedPosts(article *mysql.ArticleModel) ([]ArticlePreview, error) {
+	articles, err := dal.MySqlDB.Article.FindRelatedPosts(article, 3)
+	if err != nil {
+		return nil, err
+	}
+	return publicArticlePreviews(articles), nil
 }
 
 func (a *ArticleService) ArticleRevisions(articleID uint) ([]model.ArticleRevision, error) {

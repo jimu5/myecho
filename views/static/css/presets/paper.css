@@ -32,6 +32,7 @@
     --radius-lg: 4px;
     --container-width: 920px;
     --wide-container-width: 1040px;
+    --reader-header-height: 0px;
     --display-font: ui-serif, "Songti SC", "STSong", Georgia, serif;
 }
 
@@ -142,7 +143,7 @@ body {
 
 .article-block-tags a,
 .article-taxonomy-item,
-.tag-cloud a {
+.tag-cloud > a {
     padding-inline: 0;
     border: 0;
     border-bottom: 1px solid currentColor;

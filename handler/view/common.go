@@ -15,6 +15,7 @@ import (
 )
 
 type PageInfoResp struct {
+	First      string `json:"first"`
 	Next       string `json:"next"`
 	Pre        string `json:"pre"`
 	Total      int64  `json:"total"`
@@ -24,9 +25,11 @@ type PageInfoResp struct {
 }
 
 type Pagination struct {
-	PageInfo    PageInfoResp `json:"page_info"`
-	PageData    interface{}  `json:"page_data"`
-	FilterLabel string       `json:"filter_label"`
+	PageInfo      PageInfoResp      `json:"page_info"`
+	PageData      interface{}       `json:"page_data"`
+	FilterLabel   string            `json:"filter_label"`
+	Keyword       string            `json:"keyword"`
+	SearchFilters map[string]string `json:"search_filters"`
 }
 
 type PageMeta struct {
@@ -61,43 +64,29 @@ func getPageInfoRespByMysqlPageInfo(c *fiber.Ctx, pageInfoMysql *mysql.PageInfo)
 		Page:     page,
 		PageSize: pageSize,
 	}
-	if pageInfoMysql.Total > 0 {
-		pageInfoResp.TotalPages = int((pageInfoMysql.Total + int64(pageSize) - 1) / int64(pageSize))
-	}
+	path, query, _ := strings.Cut(c.OriginalURL(), "?")
+	values, _ := url.ParseQuery(query)
+	values.Del("page")
+	pageInfoResp.First = genRawUrl(path, values.Encode())
 	if pageInfoMysql.Total == 0 {
 		return pageInfoResp
 	}
-	// 计算上一页和下一页
-	var (
-		values url.Values
-	)
-	originURL := c.OriginalURL()
-	rawURL := strings.Split(originURL, "?")
-	if len(rawURL) <= 1 {
-		// 没有参数, 默认的查询
-		values, _ = url.ParseQuery("")
-		if pageInfoMysql.Total > int64(pageSize) {
-			values.Set("page", "2")
-			pageInfoResp.Next = genRawUrl(rawURL[0], values.Encode())
-		}
-		return pageInfoResp
-	}
-	// 有参数的情况
-	values, _ = url.ParseQuery(rawURL[1])
+	pageInfoResp.TotalPages = int((pageInfoMysql.Total-1)/int64(pageSize)) + 1
 	if page > 1 {
-		// 有上一页的情况
 		values.Set("page", strconv.Itoa(page-1))
-		pageInfoResp.Pre = genRawUrl(rawURL[0], values.Encode())
+		pageInfoResp.Pre = genRawUrl(path, values.Encode())
 	}
-	if int64(page*pageSize) < pageInfoMysql.Total {
-		// 都有
+	if page < pageInfoResp.TotalPages {
 		values.Set("page", strconv.Itoa(page+1))
-		pageInfoResp.Next = genRawUrl(rawURL[0], values.Encode())
+		pageInfoResp.Next = genRawUrl(path, values.Encode())
 	}
 	return pageInfoResp
 }
 
 func genRawUrl(path, query string) string {
+	if query == "" {
+		return path
+	}
 	return path + "?" + query
 }
 

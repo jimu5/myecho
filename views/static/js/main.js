@@ -1,5 +1,21 @@
 document.addEventListener('DOMContentLoaded', () => {
   const root = document.documentElement;
+  root.setAttribute('data-myecho-js', '');
+  const header = document.querySelector('.site-header');
+  if (header) {
+    const updateHeaderHeight = () => {
+      const position = window.getComputedStyle(header).position;
+      const height = position === 'sticky' || position === 'fixed' ? header.offsetHeight : 0;
+      root.style.setProperty('--reader-header-height', height + 'px');
+    };
+    updateHeaderHeight();
+    if (window.ResizeObserver) {
+      new ResizeObserver(updateHeaderHeight).observe(header);
+    } else {
+      window.addEventListener('resize', updateHeaderHeight);
+    }
+  }
+
   const colorModeToggle = document.querySelector('[data-myecho-color-mode-toggle]');
 
   if (root.hasAttribute('data-myecho-color-mode-theme') && colorModeToggle) {
@@ -52,176 +68,113 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  const query = new URLSearchParams(window.location.search);
   const menuToggle = document.querySelector('.menu-toggle');
-  const navLinks = document.querySelector('.nav-links');
+  const nav = menuToggle?.closest('.site-nav, nav');
+  const navLinks = nav?.querySelector('.nav-links');
 
   if (menuToggle && navLinks) {
-    const currentPath = window.location.pathname;
-    navLinks.querySelectorAll('a').forEach((link) => {
-      const href = link.getAttribute('href');
-      const isCurrent = href === '/'
-        ? currentPath === '/'
-        : currentPath === href || currentPath.startsWith(`${href}/`);
-      if (isCurrent) {
-        link.setAttribute('aria-current', 'page');
-      }
-    });
+    nav.dataset.menuReady = '';
+    const compact = window.matchMedia('(max-width: 720px)');
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    let section = path;
+    if (path === '/') {
+      if (query.get('category_uid')) section = '/article/categories';
+      else if (query.get('tag_uid')) section = '/tags';
+      else if (query.get('date_from') || query.get('date_to')) section = '/archive';
+    }
 
-    const setMenuState = (open) => {
+    const links = [...navLinks.querySelectorAll('a[href]')];
+    const currentLink = links.find((link) => {
+      const target = link.pathname.replace(/\/+$/, '') || '/';
+      return link.origin === window.location.origin
+        && (target === section || (target !== '/' && section.startsWith(target + '/')));
+    });
+    if (currentLink) {
+      const filtered = section !== path || (path === '/' && !!query.get('keyword')?.trim());
+      currentLink.setAttribute('aria-current', filtered ? 'location' : 'page');
+    }
+
+    const setMenuState = (open, restoreFocus = false) => {
       navLinks.classList.toggle('active', open);
       menuToggle.classList.toggle('active', open);
       menuToggle.setAttribute('aria-expanded', String(open));
       menuToggle.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+      if (restoreFocus) menuToggle.focus({ preventScroll: true });
+      navLinks.inert = compact.matches && !open;
     };
+
+    const syncMenuViewport = () => {
+      const focusWasOnToggle = document.activeElement === menuToggle;
+      setMenuState(false, compact.matches && navLinks.contains(document.activeElement));
+      if (!compact.matches && focusWasOnToggle) (currentLink || links[0])?.focus();
+    };
+    syncMenuViewport();
+    if (compact.addEventListener) compact.addEventListener('change', syncMenuViewport);
+    else compact.addListener(syncMenuViewport);
 
     menuToggle.addEventListener('click', () => {
       setMenuState(!navLinks.classList.contains('active'));
     });
-
-    navLinks.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', () => setMenuState(false));
+    navLinks.addEventListener('click', (event) => {
+      if (compact.matches && event.target.closest('a')) setMenuState(false, true);
     });
-
+    nav.addEventListener('focusout', (event) => {
+      if (navLinks.classList.contains('active') && event.relatedTarget && !nav.contains(event.relatedTarget)) {
+        setMenuState(false);
+      }
+    });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && navLinks.classList.contains('active')) {
-        setMenuState(false);
-        menuToggle.focus();
+        event.preventDefault();
+        setMenuState(false, true);
       }
     });
-
     document.addEventListener('pointerdown', (event) => {
-      if (!navLinks.classList.contains('active')) {
-        return;
-      }
-      if (!navLinks.contains(event.target) && !menuToggle.contains(event.target)) {
-        setMenuState(false);
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > 720) {
-        setMenuState(false);
+      if (navLinks.classList.contains('active') && !navLinks.contains(event.target) && !menuToggle.contains(event.target)) {
+        setMenuState(false, navLinks.contains(document.activeElement));
       }
     });
   }
 
   document.querySelectorAll('[data-search-form]').forEach((searchForm) => {
-    const searchTools = searchForm.closest('.index-tools');
     const searchToggle = searchForm.querySelector('.article-search-toggle');
     const searchPanel = searchForm.querySelector('.article-search-panel');
-    const searchInput = searchForm.querySelector('[data-search-input]');
+    const searchInput = searchPanel?.querySelector('[data-search-input]');
     const searchClose = searchForm.querySelector('.article-search-close');
+    if (!searchToggle || !searchPanel || !searchInput) return;
 
-    if (!searchToggle || !searchPanel || !searchInput) {
-      return;
-    }
-
-    const searchCloseFallback = 260;
-    let closeTimer;
-    let shouldRestoreSearchFocus = false;
-
-    const finishSearchClose = () => {
-      if (searchForm.classList.contains('active')) {
-        return;
-      }
-
-      window.clearTimeout(closeTimer);
-      searchForm.classList.remove('closing');
-      searchTools?.classList.toggle('active', false);
-      searchPanel.hidden = true;
-      if (shouldRestoreSearchFocus) {
-        shouldRestoreSearchFocus = false;
-        searchToggle.focus();
-      }
-    };
-
-    const setSearchState = (open, shouldFocus = false, restoreFocus = false) => {
-      window.clearTimeout(closeTimer);
+    searchForm.dataset.searchReady = '';
+    const setSearchState = (open, moveFocus = false) => {
+      searchForm.classList.toggle('active', open);
       searchToggle.setAttribute('aria-expanded', String(open));
       searchToggle.setAttribute('aria-label', open ? '收起搜索' : '展开搜索');
-
-      if (!open) {
-        shouldRestoreSearchFocus = shouldRestoreSearchFocus || restoreFocus;
-        searchForm.classList.remove('active');
-
-        if (searchPanel.hidden) {
-          finishSearchClose();
-          return;
-        }
-
-        searchForm.classList.add('closing');
-        closeTimer = window.setTimeout(finishSearchClose, searchCloseFallback);
-        return;
-      }
-
-      shouldRestoreSearchFocus = false;
-      searchPanel.hidden = false;
-      searchForm.classList.remove('closing');
-      searchForm.classList.add('active');
-      searchTools?.classList.toggle('active', open);
-
-      if (open && shouldFocus) {
-        window.requestAnimationFrame(() => {
-          searchInput.focus();
-        });
-      }
+      if (!open && moveFocus) searchToggle.focus({ preventScroll: true });
+      searchPanel.inert = !open;
+      if (open && moveFocus) searchInput.focus({ preventScroll: true });
     };
 
-    const closeSearchIfEmpty = () => {
-      if (searchInput.value.trim()) {
-        return;
-      }
-      setSearchState(false);
-    };
-
-    const keyword = new URLSearchParams(window.location.search).get('keyword');
-    if (keyword) {
-      searchInput.value = keyword;
-      setSearchState(true);
-    }
+    searchPanel.hidden = false;
+    if (!searchInput.hasAttribute('value')) searchInput.value = query.get('keyword') || '';
+    setSearchState(false);
 
     searchToggle.addEventListener('click', () => {
       setSearchState(!searchForm.classList.contains('active'), true);
     });
-
-    searchClose?.addEventListener('click', () => {
-      setSearchState(false, false, true);
-    });
-
-    searchPanel.addEventListener('transitionend', (event) => {
-      if (event.target === searchPanel && searchForm.classList.contains('closing')) {
-        finishSearchClose();
-      }
-    });
-
-    document.addEventListener('keydown', (event) => {
+    searchClose?.addEventListener('click', () => setSearchState(false, true));
+    searchForm.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && searchForm.classList.contains('active')) {
-        setSearchState(false, false, true);
+        event.preventDefault();
+        setSearchState(false, true);
       }
     });
-
+    searchForm.addEventListener('focusout', (event) => {
+      if (event.relatedTarget && !searchForm.contains(event.relatedTarget)) setSearchState(false);
+    });
     document.addEventListener('pointerdown', (event) => {
-      if (!searchForm.classList.contains('active')) {
-        return;
+      if (searchForm.classList.contains('active') && !searchForm.contains(event.target)) {
+        setSearchState(false, searchPanel.contains(document.activeElement));
       }
-      if (!searchForm.contains(event.target)) {
-        closeSearchIfEmpty();
-      }
-    });
-
-    searchForm.addEventListener('focusout', () => {
-      window.setTimeout(() => {
-        if (!searchForm.contains(document.activeElement)) {
-          closeSearchIfEmpty();
-        }
-      }, 0);
-    });
-
-    window.addEventListener('resize', () => {
-      if (window.innerWidth <= 720) {
-        return;
-      }
-      closeSearchIfEmpty();
     });
   });
 

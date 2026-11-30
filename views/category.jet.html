@@ -2,30 +2,28 @@
 <html lang="zh-hans">
 
 <head>
-  <title>{{ Settings.GetStringValue("SiteTitle") }} - Categories</title>
+  <title>分类 - {{ Settings.GetStringValue("SiteTitle") }}</title>
   {{ include "components/common_head" }}
 </head>
 
 <body>
   {{ include "components/header" }}
-  <main class="container page-content">
+  <main class="container page-content" id="main-content" tabindex="-1">
     <section class="page-heading">
-      <p class="page-kicker">Categories</p>
       <h1>分类</h1>
     </section>
     <ul class="category-list">
       {{ range Data }}
       <li>
-        <a href="/?category_uid={{ .UID }}">
+        <a href="/?category_uid={{ .UID | url }}&amp;category_name={{ .Name | url }}">
           <span class="category-name">{{ .Name }}</span>
           <span class="category-count">{{ .TotalCount }} 篇</span>
         </a>
       </li>
       {{ else }}
       <li class="empty-state category-empty">
-        <span class="empty-state-mark" aria-hidden="true"></span>
         <h2>还没有分类</h2>
-        <p>文章分类建立后，会在这里形成清晰的归档入口。</p>
+        <a class="empty-state-action" href="/">查看最近文章</a>
       </li>
       {{ end }}
     </ul>

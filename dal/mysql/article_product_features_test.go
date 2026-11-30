@@ -1,7 +1,9 @@
 package mysql
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -9,6 +11,60 @@ import (
 
 	"gorm.io/gorm"
 )
+
+func TestArticleBatchRollback(t *testing.T) {
+	setupMysqlRepoTestDB(t)
+	repo := &ArticleDBRepo{}
+	category := &CategoryModel{Name: "Batch", Type: model.CategoryTypeArticle}
+	if err := (&CategoryRepo{}).Create(category); err != nil {
+		t.Fatal(err)
+	}
+	var ids []uint
+	for _, slug := range []string{"first", "second"} {
+		article := &ArticleModel{Slug: slug, CategoryUID: category.UID, Status: int8(ARTILCE_STATUS_PUBLIC), Detail: &model.ArticleDetail{Content: slug}}
+		if err := repo.Create(article); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, article.ID)
+	}
+	if err := db.Exec(`CREATE TRIGGER reject_second_status BEFORE UPDATE OF status ON articles WHEN OLD.slug = 'second'
+		BEGIN SELECT RAISE(ABORT, 'article write rejected'); END`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec(`CREATE TRIGGER ignore_second_delete BEFORE UPDATE OF deleted_at ON articles WHEN OLD.slug = 'second'
+		BEGIN SELECT RAISE(IGNORE); END`).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range []struct {
+		name    string
+		apply   func([]uint) error
+		wantErr string
+	}{
+		{"status", func(ids []uint) error { return repo.BatchUpdateStatus(ids, ARTICLE_STATUS_DRAFT) }, "article write rejected"},
+		{"delete", repo.BatchDelete, gorm.ErrRecordNotFound.Error()},
+	} {
+		t.Run(action.name, func(t *testing.T) {
+			if err := action.apply(ids); err == nil || !strings.Contains(err.Error(), action.wantErr) {
+				t.Fatalf("batch error = %v, want %q", err, action.wantErr)
+			}
+			for _, missing := range []uint{0, ids[1] + 1} {
+				if err := action.apply([]uint{ids[0], missing}); !errors.Is(err, gorm.ErrRecordNotFound) {
+					t.Fatalf("batch with missing ID %d: error = %v, want ErrRecordNotFound", missing, err)
+				}
+			}
+			for _, id := range ids {
+				got, err := repo.FindByID(id)
+				if err != nil || got.Status != int8(ARTILCE_STATUS_PUBLIC) || got.Detail == nil || got.Detail.Content != got.Slug {
+					t.Fatalf("article %d after rejected batch = %+v, error = %v", id, got, err)
+				}
+			}
+			var storedCategory CategoryModel
+			if err := db.First(&storedCategory, category.ID).Error; err != nil || storedCategory.Count != 2 {
+				t.Fatalf("category after rejected batch: count=%d err=%v, want 2", storedCategory.Count, err)
+			}
+		})
+	}
+}
 
 func TestCreateArticleRevision_BitsUT(t *testing.T) {
 	setupMysqlRepoTestDB(t)

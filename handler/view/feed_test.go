@@ -50,6 +50,11 @@ func TestRSSAndSitemapOnlyIncludeDisplayableArticles(t *testing.T) {
 	if err := repo.Create(publicArticle); err != nil {
 		t.Fatalf("create public article: %v", err)
 	}
+	if err := repo.Create(&mysql.ArticleModel{
+		Title: "Members' notes", Slug: "members", Password: "fixture", Summary: "Members-only excerpt",
+	}); err != nil {
+		t.Fatal(err)
+	}
 	if err := repo.Create(draftArticle); err != nil {
 		t.Fatalf("create draft article: %v", err)
 	}
@@ -71,6 +76,10 @@ func TestRSSAndSitemapOnlyIncludeDisplayableArticles(t *testing.T) {
 	body := readRespBody(t, resp)
 	if !strings.Contains(body, "https://blog.example.com/posts/public-post") || strings.Contains(body, "Draft") || strings.Contains(body, "About") || strings.Contains(body, "Future") {
 		t.Fatalf("rss body = %s", body)
+	}
+	if !strings.Contains(body, "/posts/members") || !strings.Contains(body, "阅读这篇文章需要密码。") ||
+		!strings.Contains(body, "public summary") || strings.Contains(body, "Members-only excerpt") {
+		t.Fatalf("unexpected RSS previews: %s", body)
 	}
 
 	resp, err = app.Test(httptest.NewRequest(fiber.MethodGet, "/sitemap.xml", nil))

@@ -2,15 +2,14 @@
 <html lang="zh-hans">
 
 <head>
-  <title>{{ Settings.GetStringValue("SiteTitle") }} - Links</title>
+  <title>友链 - {{ Settings.GetStringValue("SiteTitle") }}</title>
   {{ include "components/common_head" }}
 </head>
 
 <body>
   {{ include "components/header" }}
-  <main class="container page-content">
+  <main class="container page-content" id="main-content" tabindex="-1">
     <section class="page-heading">
-      <p class="page-kicker">Neighbors</p>
       <h1>友链</h1>
     </section>
     <div class="link-list">
@@ -23,15 +22,16 @@
           <span class="link-card-fallback" aria-hidden="true"></span>
         </div>
         <div class="link-card-content">
-          <h3>{{ .Name }}</h3>
+          <h2>{{ .Name }}</h2>
+          {{ if .Description }}
           <p>{{ .Description }}</p>
+          {{ end }}
         </div>
       </a>
       {{ else }}
       <div class="empty-state link-empty">
-        <span class="empty-state-mark" aria-hidden="true"></span>
         <h2>还没有友链</h2>
-        <p>等站点主人补上朋友们的入口，这里会更热闹。</p>
+        <a class="empty-state-action" href="/">查看最近文章</a>
       </div>
       {{ end }}
     </div>

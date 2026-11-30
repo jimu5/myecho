@@ -392,6 +392,7 @@ func TestArticleSlugPageAndPasswordAPI(t *testing.T) {
 	app := fiber.New()
 	app.Use(middleware.CommonErrorHandler)
 	app.Get("/articles", ArticleDisplayList)
+	app.Get("/all_articles", middleware.Authentication, middleware.AdminRequired, ArticleAllList)
 	app.Get("/articles/:id", ArticleRetrieve)
 	app.Post("/articles", middleware.Authentication, middleware.AdminRequired, ArticleCreate)
 	app.Post("/articles/:id/password", ArticlePasswordUnlock)
@@ -457,6 +458,37 @@ func TestArticleSlugPageAndPasswordAPI(t *testing.T) {
 		t.Fatalf("public post total = %v, want 2", wrapped.Meta["total"])
 	}
 
+	for _, tc := range []struct {
+		path, token string
+		count       int
+		summary     string
+	}{
+		{"/articles?keyword=Hello", "", 2, ""},
+		{"/articles?keyword=secret", "", 0, ""},
+		{"/all_articles?keyword=secret", admin.Token, 1, "secret body"},
+	} {
+		list := decodeAPIResp(t, doJSONRequest(t, app, fiber.MethodGet, tc.path, tc.token, ""))
+		var rows []rtype.ArticleResponse
+		if err := json.Unmarshal(list.Data, &rows); err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != tc.count || list.Meta["total"] != float64(tc.count) {
+			t.Fatalf("%s: got %d rows and total %v, want %d", tc.path, len(rows), list.Meta["total"], tc.count)
+		}
+		sawLocked := false
+		for _, row := range rows {
+			if row.ID == created.ID {
+				sawLocked = true
+				if !row.IsPasswordProtected || row.Summary != tc.summary || row.Detail != nil {
+					t.Errorf("%s: protected row has unexpected fields: %+v", tc.path, row)
+				}
+			}
+		}
+		if tc.count > 0 && !sawLocked {
+			t.Errorf("%s: missing protected title", tc.path)
+		}
+	}
+
 	resp = doJSONRequest(t, app, fiber.MethodGet, "/articles/1?no_read=true", "", "")
 	if resp.StatusCode != fiber.StatusForbidden {
 		t.Fatalf("locked article status = %d, want 403", resp.StatusCode)
@@ -482,8 +514,8 @@ func TestArticleSlugPageAndPasswordAPI(t *testing.T) {
 	if err := json.Unmarshal(wrapped.Data, &unlocked); err != nil {
 		t.Fatalf("decode unlocked article: %v", err)
 	}
-	if unlocked.Detail == nil || unlocked.Detail.Content != "secret body" {
-		t.Fatalf("unlocked article detail = %+v", unlocked.Detail)
+	if unlocked.Detail == nil || unlocked.Detail.Content != "secret body" || unlocked.Summary != "secret body" {
+		t.Fatalf("unlocked article detail = %+v, summary = %q", unlocked.Detail, unlocked.Summary)
 	}
 
 	futurePassword, err := service.HashArticlePassword("open later")

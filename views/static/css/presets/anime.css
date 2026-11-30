@@ -156,11 +156,6 @@ body {
 .article-block:nth-child(even) {
     border-color: color-mix(in srgb, var(--warm-color) 28%, transparent);
     box-shadow: 8px 8px 0 color-mix(in srgb, var(--warm-color) 18%, transparent);
-    transform: rotate(0.35deg);
-}
-
-.article-block:nth-child(odd):not(:first-child) {
-    transform: rotate(-0.35deg);
 }
 
 .article-block::before {
@@ -171,12 +166,11 @@ body {
 
 .article-block:hover {
     box-shadow: var(--shadow-panel);
-    transform: translate(-3px, -3px) rotate(0);
 }
 
 .article-block-tags a,
 .article-taxonomy-item,
-.tag-cloud a {
+.tag-cloud > a {
     border-width: 2px;
     background: color-mix(in srgb, var(--link-color) 7%, var(--surface-color));
 }
