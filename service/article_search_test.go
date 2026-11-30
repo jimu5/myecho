@@ -61,18 +61,33 @@ func TestPublicArticleSearchOrdersMatchesBeforePagination(t *testing.T) {
 	}
 }
 
-func TestArticleDateFilterEndsAtLocalMidnightAcrossDST(t *testing.T) {
-	location, err := time.LoadLocation("America/New_York")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, day := range []string{"2025-03-09", "2025-11-02"} {
-		end, err := parseArticleQueryDate(day, true, location)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := end.Format("2006-01-02 15:04:05.000000000"); got != day+" 23:59:59.999999999" {
-			t.Errorf("end of %s = %s", day, got)
-		}
+func TestArticleDateFilterUsesLocalCalendarBoundaries(t *testing.T) {
+	for _, test := range []struct{ location, date, start, nextStart string }{
+		{"America/Santiago", "2024-09-07", "2024-09-07T04:00:00Z", "2024-09-08T04:00:00Z"},
+		{"America/Santiago", "2024-09-08", "2024-09-08T04:00:00Z", "2024-09-09T03:00:00Z"},
+		{"Africa/Cairo", "2025-04-25", "2025-04-24T22:00:00Z", "2025-04-25T21:00:00Z"},
+		{"America/Havana", "2024-11-03", "2024-11-03T04:00:00Z", "2024-11-04T05:00:00Z"},
+		{"America/New_York", "2025-03-09", "2025-03-09T05:00:00Z", "2025-03-10T04:00:00Z"},
+		{"America/New_York", "2025-11-02", "2025-11-02T04:00:00Z", "2025-11-03T05:00:00Z"},
+		{"Asia/Shanghai", "2026-12-01", "2026-11-30T16:00:00Z", "2026-12-01T16:00:00Z"},
+		{"Pacific/Apia", "2011-12-30", "2011-12-30T10:00:00Z", "2011-12-30T10:00:00Z"},
+	} {
+		t.Run(test.location+"/"+test.date, func(t *testing.T) {
+			location, err := time.LoadLocation(test.location)
+			if err != nil {
+				t.Fatal(err)
+			}
+			start, err := parseArticleQueryDate(test.date, false, location)
+			if err != nil {
+				t.Fatal(err)
+			}
+			end, err := parseArticleQueryDate(test.date, true, location)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if start.UTC().Format(time.RFC3339Nano) != test.start || end.Add(time.Nanosecond).UTC().Format(time.RFC3339Nano) != test.nextStart {
+				t.Errorf("local interval [%s, %s] does not match UTC interval [%s, %s)", start, end, test.start, test.nextStart)
+			}
+		})
 	}
 }
