@@ -1,5 +1,7 @@
 # myecho
 
+Preview the [Myecho project website](website/README.md) for a tour of the editor, reading experience, and four bundled themes.
+
 `myecho` is a Go blog application. The backend uses Fiber, GORM, Jet templates, Swagger docs, and a YAML runtime config. The admin frontend lives in the `fe/myecho-admin` Git submodule.
 
 Core blog features include posts, standalone pages, categories, tags, archive/search views, RSS, sitemap, comments with moderation, password-protected public content, media uploads, links, site settings, and installable Jet template themes.
