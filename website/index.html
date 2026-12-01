@@ -3,104 +3,207 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b0d13">
-  <meta name="description" content="Myecho 是一个可以自己托管的博客系统。了解 Markdown 写作、阅读体验与四套博客主题，在自己的服务器上搭建站点。">
-  <title>Myecho · 自托管博客系统</title>
+  <meta name="theme-color" content="#f8f7f2" media="(prefers-color-scheme:light)">
+  <meta name="theme-color" content="#181b1a" media="(prefers-color-scheme:dark)">
+  <meta name="description" content="试写一段 Markdown，把同一篇手记放进四套主题里读，再用 Myecho 搭建自己的博客。">
+  <title>Myecho · 自托管博客与写作体验</title>
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="preload" href="assets/echo.webp" as="image" type="image/webp">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="demo.css">
+  <link rel="stylesheet" href="reader.css">
   <script defer src="site.js"></script>
+  <script defer src="demo.js"></script>
+  <script defer src="reader.js"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">跳到主要内容</a>
   <header id="site-header" class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="#top" aria-label="Myecho 官网首页"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Myecho</span></a>
-      <button id="menu-toggle" class="menu-toggle" aria-label="打开导航" aria-expanded="false" aria-controls="site-nav" hidden><span></span><span></span></button>
+      <a class="brand" href="#top" aria-label="Myecho 官网首页"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myecho</a>
+      <button id="menu-toggle" class="menu-toggle" aria-label="打开导航菜单" aria-expanded="false" aria-controls="site-nav" hidden><span></span><span></span></button>
       <nav id="site-nav" aria-label="主导航">
-        <a href="#experience">产品体验</a><a href="#themes">主题外观</a><a href="#start">快速开始</a>
-        <a class="repo-link" href="https://github.com/jimu5/myecho"><span class="code-icon" aria-hidden="true">&lt;/&gt;</span> GitHub</a>
+        <a href="#experience">写作体验</a><a href="#themes">主题试读</a><a href="#start">搭建指南</a>
+        <a class="repo-link" href="https://github.com/jimu5/myecho">GitHub</a>
       </nav>
     </div>
   </header>
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <picture class="hero-image"><img src="assets/echo.webp" alt="" fetchpriority="high" width="1903" height="826"></picture>
-      <div class="hero-shade"></div>
-      <div class="shell hero-content">
-        <p class="eyebrow hero-eyebrow"><span class="signal" aria-hidden="true"><i></i><i></i><i></i></span>自托管博客系统</p>
-        <h1 id="hero-title">你的文字，<br><span>自有回响。</span></h1>
-        <p class="hero-copy">用 Markdown 记录想法，用自己的域名发布。<br class="wide-break">从第一篇草稿起，内容和数据都由你掌握。</p>
-        <div class="hero-actions"><a class="button button-primary" href="#start">查看搭建步骤</a><a class="button button-secondary" href="#experience">看产品界面<span aria-hidden="true">↓</span></a></div>
-      </div>
-    </section>
-    <div class="facts"><div class="shell fact-inner">
-      <div><span class="fact-icon brackets" aria-hidden="true">{ }</span><span>Go 驱动</span></div>
-      <div><span class="fact-icon markdown" aria-hidden="true">M<span>↓</span></span><span>Markdown 写作</span></div>
-      <div><span class="fact-icon database" aria-hidden="true"></span><span>SQLite / PostgreSQL</span></div>
-      <div><span class="fact-icon rss" aria-hidden="true"></span><span>RSS 订阅</span></div>
-    </div></div>
-
-    <section class="section experience" id="experience" aria-labelledby="experience-title">
-      <div class="shell">
-        <div class="section-head"><div><p class="eyebrow section-label"><i></i>产品体验</p><h2 id="experience-title">从落笔，到被读到。</h2></div>
-          <nav class="tabs" data-demo-tabs aria-label="选择产品界面"><a id="tab-write" data-demo-tab href="#panel-write">写作</a><a id="tab-read" data-demo-tab href="#panel-read">阅读</a><a id="tab-manage" data-demo-tab href="#panel-manage">管理</a></nav>
+      <div class="shell hero-spread">
+        <div class="hero-copy">
+          <p class="eyebrow">自托管博客系统</p>
+          <h1 id="hero-title">你的文字，<br><em>自有回响。</em></h1>
+          <p class="hero-intro">用 Markdown 写日常，用喜欢的主题排版。<br class="wide-break">在自己的域名上，慢慢积起一本博客。</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#experience" data-start-writing><span data-start-writing-label>看写作示例</span></a>
+            <a class="button button-secondary" href="#start">搭建我的博客</a>
+          </div>
         </div>
-        <section id="panel-write" data-demo-panel aria-labelledby="tab-write" class="demo-panel">
-          <div class="demo-text"><span class="demo-symbol pen" aria-hidden="true"></span><h3>打开就写，<br>存好接着写。</h3>
-            <p>标题下面就是正文。保存草稿后，光标留在原处；刷新页面，也能回到同一篇文章。</p>
-            <ul class="feature-list"><li>Markdown 编辑与预览</li><li>插入媒体库图片</li><li>文章版本历史</li></ul>
-          </div>
-          <a href="assets/writing.webp" class="screen-stage writing-stage" data-preview data-preview-title="文章编辑器" aria-label="放大文章编辑器截图">
-            <img class="desktop-shot" src="assets/writing.webp" width="1360" height="920" alt="Myecho 后台编辑页，文章标题下方直接输入正文。" loading="lazy">
-            <span class="enlarge" aria-hidden="true">⤢</span>
-          </a>
-        </section>
-        <section id="panel-read" data-demo-panel aria-labelledby="tab-read" class="demo-panel">
-          <div class="demo-text"><span class="demo-symbol book" aria-hidden="true"></span><h3>想找的文章，<br>排在前面。</h3>
-            <p>输入完整标题，先看到那篇文章。分类里没有结果时，可以带着原词在全站继续找。</p>
-            <ul class="feature-list"><li>按分类、标签或日期浏览</li><li>长文目录与阅读进度</li><li>RSS 订阅更新</li></ul>
-          </div>
-          <a href="assets/reading.webp" class="screen-stage reading-stage" data-preview data-preview-title="读者搜索结果" aria-label="放大读者搜索结果截图">
-            <img class="desktop-shot" src="assets/reading.webp" alt="搜索阳台种薄荷时，完整标题匹配的文章排在第一条。" width="1360" height="920" loading="lazy"><span class="enlarge" aria-hidden="true">⤢</span>
-          </a>
-        </section>
-        <section id="panel-manage" data-demo-panel aria-labelledby="tab-manage" class="demo-panel">
-          <div class="demo-text"><span class="demo-symbol list" aria-hidden="true"></span><h3>站里的事，<br>一处打理。</h3>
-            <p>从文章列表继续编辑，按状态找到草稿。选择文章后再做批量操作，删除前能核对范围。</p>
-            <ul class="feature-list"><li>定时发布</li><li>评论审核</li><li>媒体文件管理</li></ul>
-          </div>
-          <a href="assets/manage.webp" class="screen-stage manage-stage" data-preview data-preview-title="手机上的文章管理" aria-label="放大文章管理截图">
-            <img class="mobile-shot" src="assets/manage.webp" alt="手机上的文章列表，可按状态筛选文章。" width="390" height="844" loading="lazy"><span class="enlarge" aria-hidden="true">⤢</span>
-          </a>
-        </section>
+        <a class="journal" href="#themes" aria-labelledby="journal-open journal-title">
+          <div class="journal-masthead"><strong lang="en">Echo Journal</strong><span>博客样刊</span></div>
+          <div class="journal-photo"><img src="assets/mint-journal.webp" width="1200" height="800" alt="晨光照在窗台上的薄荷叶和蓝色盆托上" fetchpriority="high"></div>
+          <div class="journal-foot"><div><p>生活手记</p><h2 id="journal-title">阳台上的薄荷</h2></div><span class="journal-read" id="journal-open">试读文章</span></div>
+        </a>
       </div>
     </section>
 
-    <section class="section themes" id="themes" aria-labelledby="themes-title"><div class="shell">
-      <div class="section-head"><div><p class="eyebrow section-label"><i></i>主题外观</p><h2 id="themes-title">为文字选一身合适的装帧。</h2></div></div>
-      <p class="section-intro">四套内置主题，都支持明暗切换。在管理后台预览后，即可为整站换装。</p>
-      <div class="theme-grid">
-        <a class="theme-card" data-preview data-preview-title="森林手记 · 主题预览" href="assets/theme-default.jpg"><div><img src="assets/theme-default.jpg" width="600" height="400" loading="lazy" alt="森林手记主题预览"></div><h3>森林手记</h3><p>暖纸色与森林绿</p></a>
-        <a class="theme-card" data-preview data-preview-title="极简书页 · 主题预览" href="assets/theme-paper.jpg"><div><img src="assets/theme-paper.jpg" width="600" height="400" loading="lazy" alt="极简书页主题预览"></div><h3>极简书页</h3><p>黑白留白与衬线字</p></a>
-        <a class="theme-card" data-preview data-preview-title="数字夜刊 · 主题预览" href="assets/theme-night.jpg"><div><img src="assets/theme-night.jpg" width="600" height="400" loading="lazy" alt="数字夜刊主题预览"></div><h3>数字夜刊</h3><p>冷色霓虹与等宽字</p></a>
-        <a class="theme-card" data-preview data-preview-title="星樱放送 · 主题预览" href="assets/theme-anime.jpg"><div><img src="assets/theme-anime.jpg" width="600" height="400" loading="lazy" alt="星樱放送主题预览"></div><h3>星樱放送</h3><p>樱粉天蓝与漫画网点</p></a>
-      </div>
-    </div></section>
+    <section class="section ed-section" id="experience" aria-labelledby="experience-title">
+      <div class="shell">
+        <div class="ed-intro">
+          <div>
+            <p class="eyebrow">写作体验</p>
+            <h2 id="experience-title">写一篇阳台手记。</h2>
+          </div>
+          <p class="ed-intro-copy" id="ed-intro-copy">读一篇用 Markdown 写成的手记。</p>
+        </div>
+        <div class="ed-workbench" id="ed-workbench" data-view="write">
+          <div class="ed-switch" id="ed-switch" role="group" aria-label="选择试写视图" hidden>
+            <button type="button" data-ed-view="write" aria-pressed="true" aria-controls="ed-write-pane">写作</button>
+            <button type="button" data-ed-view="preview" aria-pressed="false" aria-controls="ed-preview-pane">预览</button>
+          </div>
+          <div class="ed-panes">
+            <div class="ed-write-pane" id="ed-write-pane" hidden>
+              <div class="ed-pane-head"><label for="ed-source"><span lang="en">Markdown</span> 原稿</label></div>
+              <textarea class="ed-source" id="ed-source" rows="10" spellcheck="false" aria-label="Markdown 原稿" aria-describedby="ed-intro-copy ed-storage" placeholder="在这里写下正文…"># 阳台上的薄荷
 
-    <section class="section start" id="start" aria-labelledby="start-title"><div class="shell start-grid">
-      <div><p class="eyebrow section-label"><i></i>快速开始</p><h2 id="start-title">搭起你的博客。</h2><p>准备 Git、Make、Go 1.25.11 和 Node.js 24（含 npm）。默认使用 SQLite。启动后打开 <code>http://127.0.0.1:2999/admin</code>，创建管理员并填写站点名称。</p><a class="text-link" href="https://github.com/jimu5/myecho#readme">查看项目文档</a></div>
-      <div class="terminal"><div class="terminal-bar"><span><b aria-hidden="true">›_</b> 本机终端</span><button type="button" id="copy-setup" hidden><span id="copy-label">复制命令</span></button></div>
-        <pre tabindex="0" aria-label="本机安装命令"><code id="setup-code">git clone --recurse-submodules https://github.com/jimu5/myecho.git
+清晨推开阳台门，薄荷又冒出了一对小叶子。我沿着盆边浇了一圈水，等泥土的颜色慢慢变深。
+
+## 摘两片泡茶
+
+挑两片**薄荷叶**洗净，轻轻揉一下，再放进杯子。热水刚倒进去，那股清凉的香气就飘到了窗边。</textarea>
+            </div>
+            <div class="ed-preview-pane" id="ed-preview-pane">
+              <div class="ed-pane-head">阅读预览</div>
+              <article class="ed-paper" tabindex="0" aria-labelledby="ed-article-title">
+                <h3 class="ed-article-title" id="ed-article-title">阳台上的薄荷</h3>
+                <div class="ed-prose" id="demo-rendered" data-empty="false">
+                  <p>清晨推开阳台门，薄荷又冒出了一对小叶子。我沿着盆边浇了一圈水，等泥土的颜色慢慢变深。</p>
+                  <h4>摘两片泡茶</h4>
+                  <p>挑两片<strong>薄荷叶</strong>洗净，轻轻揉一下，再放进杯子。热水刚倒进去，那股清凉的香气就飘到了窗边。</p>
+                </div>
+              </article>
+            </div>
+          </div>
+          <div class="ed-controls" id="ed-controls" hidden>
+            <span class="ed-storage" id="ed-storage">草稿仅保存在此浏览器</span>
+            <button type="button" class="ed-reset" id="ed-reset" hidden disabled>恢复示例</button>
+            <span class="ed-feedback" id="ed-feedback" role="status"></span>
+          </div>
+          <div class="ed-conflict" id="ed-conflict" hidden>
+            <span id="ed-conflict-note">另一标签页同时改写，关闭本页前可找回你的版本。</span>
+            <button type="button" id="ed-recover">找回本页草稿</button>
+          </div>
+        </div>
+        <div class="ed-links">
+          <a class="ed-read-link" href="#themes">查看主题样刊</a>
+          <nav class="ed-screens" aria-label="Myecho 真实界面截图">
+            <span>界面截图</span>
+            <a href="assets/writing.webp" data-preview data-preview-title="文章编辑器">文章编辑器</a>
+            <a href="assets/reading.webp" data-preview data-preview-title="读者搜索结果">读者搜索</a>
+            <a href="assets/manage.webp" data-preview data-preview-title="手机上的文章管理">手机后台</a>
+          </nav>
+        </div>
+      </div>
+    </section>
+    <section class="section rd-section" id="themes" aria-labelledby="themes-title">
+      <div class="shell">
+        <div class="rd-intro">
+          <div>
+            <p class="eyebrow rd-label">主题试读</p>
+            <h2 id="themes-title">读一篇主题样刊。</h2>
+          </div>
+          <p class="rd-lede">阅读示例，也可以查看四款内置主题的原图。</p>
+        </div>
+        <div class="rd-layout">
+          <fieldset class="rd-choices" hidden>
+            <legend>选择试读主题</legend>
+            <div class="rd-options">
+              <label class="rd-option">
+                <span class="rd-swatch rd-forest-swatch" aria-hidden="true"></span>
+                <span><strong class="rd-option-name">森林手记</strong><small>暖纸与森林绿</small></span>
+                <input type="radio" name="rd-theme" value="default" aria-controls="rd-sheet" checked>
+              </label>
+              <label class="rd-option">
+                <span class="rd-swatch rd-paper-swatch" aria-hidden="true"></span>
+                <span><strong class="rd-option-name">极简书页</strong><small>衬线字与留白</small></span>
+                <input type="radio" name="rd-theme" value="paper" aria-controls="rd-sheet">
+              </label>
+              <label class="rd-option">
+                <span class="rd-swatch rd-night-swatch" aria-hidden="true"></span>
+                <span><strong class="rd-option-name">数字夜刊</strong><small>冷光与等宽字</small></span>
+                <input type="radio" name="rd-theme" value="night" aria-controls="rd-sheet">
+              </label>
+              <label class="rd-option">
+                <span class="rd-swatch rd-anime-swatch" aria-hidden="true"></span>
+                <span><strong class="rd-option-name">星樱放送</strong><small>樱粉与漫画网点</small></span>
+                <input type="radio" name="rd-theme" value="anime" aria-controls="rd-sheet">
+              </label>
+            </div>
+          </fieldset>
+          <figure class="rd-figure">
+            <article class="rd-sheet" id="rd-sheet" data-rd-theme="default" aria-labelledby="rd-article-title">
+              <header class="rd-masthead">
+                <span class="rd-imprint"><i class="rd-mark" aria-hidden="true"></i><b class="rd-current-name">森林手记</b></span>
+                <span class="rd-category">生活随笔</span>
+              </header>
+              <div class="rd-page">
+                <h3 class="rd-title" id="rd-article-title">阳台上的薄荷</h3>
+                <div class="rd-body">
+                  <p>清晨推开阳台门，薄荷又冒出了一对小叶子。我沿着盆边浇了一圈水，等泥土的颜色慢慢变深。</p>
+                  <h4>摘两片泡茶</h4>
+                  <p>挑两片<strong>薄荷叶</strong>洗净，轻轻揉一下，再放进杯子。热水刚倒进去，那股清凉的香气就飘到了窗边。</p>
+                </div>
+                <p class="rd-empty" hidden>试写稿里还没有正文。<a data-resume-writing href="#experience">去写几句</a></p>
+              </div>
+            </article>
+            <figcaption class="rd-caption">
+              <span>本页排版示例</span>
+              <span class="rd-originals">
+                <a class="rd-resume" data-resume-writing href="#experience" hidden>继续编辑</a>
+                <a data-rd-original="default" data-preview data-preview-title="森林手记 · 内置主题原图" href="assets/theme-default.jpg">查看森林手记原图</a>
+                <a data-rd-original="paper" data-preview data-preview-title="极简书页 · 内置主题原图" href="assets/theme-paper.jpg">查看极简书页原图</a>
+                <a data-rd-original="night" data-preview data-preview-title="数字夜刊 · 内置主题原图" href="assets/theme-night.jpg">查看数字夜刊原图</a>
+                <a data-rd-original="anime" data-preview data-preview-title="星樱放送 · 内置主题原图" href="assets/theme-anime.jpg">查看星樱放送原图</a>
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section start" id="start" aria-labelledby="start-title">
+      <div class="shell start-grid">
+        <div>
+          <p class="eyebrow">搭建指南</p>
+          <h2 id="start-title">在自己的电脑上开站。</h2>
+          <p class="start-copy">在终端运行这些命令，Myecho 会用 SQLite 创建本地数据库。启动后，打开<a href="http://127.0.0.1:2999/admin" class="inline-link">本机管理后台</a>，给博客取个名字。</p>
+          <details class="install-tools"><summary>开始前需要哪些工具？</summary><p>准备 Git、Make、Go 1.25.11 和 Node.js 24（含 npm）。首次运行会下载项目依赖。</p></details>
+          <a class="text-link" href="https://github.com/jimu5/myecho#quick-start">查阅项目文档</a>
+        </div>
+        <div class="terminal">
+          <div class="terminal-bar"><span>本机终端</span><button type="button" id="copy-setup" hidden><span id="copy-label">复制命令</span></button></div>
+          <pre tabindex="0" aria-label="本机安装命令"><code id="setup-code">git clone --recurse-submodules https://github.com/jimu5/myecho.git
 cd myecho
 cp config.example.yaml config.yaml
 npm --prefix fe/myecho-admin ci
 make admin-build
-go run . -prod=false -port 127.0.0.1:2999</code></pre><span class="sr-only" id="copy-status" role="status"></span>
+go run . -prod=false -port 127.0.0.1:2999</code></pre>
+          <span class="sr-only" id="copy-status" role="status"></span>
+        </div>
       </div>
-    </div></section>
+    </section>
   </main>
-  <footer><div class="shell footer-inner"><a class="brand" href="#top" aria-label="回到 Myecho 官网顶部"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Myecho</span></a><nav aria-label="页脚"><a href="https://github.com/jimu5/myecho">GitHub</a><a href="https://github.com/jimu5/myecho/issues">问题反馈</a><a href="#start">搭建指南</a></nav></div></footer>
-  <dialog id="preview-dialog" aria-labelledby="preview-title"><div class="dialog-header"><h2 id="preview-title">界面预览</h2><button type="button" id="preview-close" aria-label="关闭预览">关闭</button></div><img id="preview-image" alt=""></dialog>
+  <footer><div class="shell footer-inner">
+    <a class="brand" href="#top" aria-label="回到 Myecho 官网顶部"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myecho</a>
+    <nav aria-label="页脚"><a href="https://github.com/jimu5/myecho">项目源码</a><a href="https://github.com/jimu5/myecho/issues">问题反馈</a></nav>
+  </div></footer>
+  <dialog id="preview-dialog" aria-labelledby="preview-title">
+    <div class="dialog-header">
+      <h2 id="preview-title">界面预览</h2>
+      <button type="button" id="preview-size" aria-pressed="false" hidden>查看原寸</button>
+      <button type="button" id="preview-close" aria-label="关闭预览">关闭</button>
+    </div>
+    <div class="dialog-canvas" tabindex="0" aria-label="图片预览区域"><img id="preview-image" alt=""></div>
+  </dialog>
 </body>
 </html>

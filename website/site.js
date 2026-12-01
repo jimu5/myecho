@@ -31,65 +31,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (focusInHeader) menu.focus();
       }
     });
+    document.addEventListener('pointerdown', (event) => {
+      if (header.classList.contains('menu-open') && !header.contains(event.target)) setMenuOpen(false);
+    });
     mobile.addEventListener('change', (event) => {
       if (!event.matches) setMenuOpen(false);
-    });
-  }
-
-  const tabList = document.querySelector('[data-demo-tabs]');
-  const tabs = Array.from(tabList?.querySelectorAll('a[data-demo-tab]') || []);
-  const panels = tabs.map((tab) => document.getElementById(tab.hash.slice(1)));
-
-  if (tabs.length && panels.every((panel) => panel?.hasAttribute('data-demo-panel'))) {
-    const selectTab = (index) => {
-      tabs.forEach((tab, position) => {
-        const selected = position === index;
-        tab.setAttribute('aria-selected', String(selected));
-        tab.tabIndex = selected ? 0 : -1;
-        panels[position].hidden = !selected;
-      });
-    };
-
-    tabList.setAttribute('role', 'tablist');
-    if (!tabList.hasAttribute('aria-label') && !tabList.hasAttribute('aria-labelledby')) {
-      tabList.setAttribute('aria-label', '功能演示');
-    }
-    tabs.forEach((tab, index) => {
-      const panel = panels[index];
-      tab.id ||= `tab-${panel.id}`;
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-controls', panel.id);
-      panel.setAttribute('role', 'tabpanel');
-      panel.setAttribute('aria-labelledby', tab.id);
-      panel.tabIndex = 0;
-
-      tab.addEventListener('click', (event) => {
-        if (!isPlainClick(event)) return;
-        event.preventDefault();
-        selectTab(index);
-      });
-      tab.addEventListener('keydown', (event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        let next;
-        switch (event.key) {
-          case 'ArrowRight': next = (index + 1) % tabs.length; break;
-          case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
-          case 'Home': next = 0; break;
-          case 'End': next = tabs.length - 1; break;
-          case ' ': next = index; break;
-          default: return;
-        }
-        event.preventDefault();
-        selectTab(next);
-        tabs[next].focus();
-      });
-    });
-
-    const hashTabIndex = () => tabs.findIndex((tab) => tab.hash === window.location.hash);
-    selectTab(Math.max(0, hashTabIndex()));
-    window.addEventListener('hashchange', () => {
-      const index = hashTabIndex();
-      if (index >= 0) selectTab(index);
     });
   }
 
@@ -100,27 +46,60 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (typeof dialog?.showModal === 'function' && image && title && close) {
     let trigger;
-    dialog.setAttribute('aria-labelledby', title.id);
+    const size = dialog.querySelector('#preview-size');
+    const canvas = dialog.querySelector('.dialog-canvas');
+
+    function setZoom(zoomed) {
+      dialog.classList.toggle('is-zoomed', zoomed);
+      size.setAttribute('aria-pressed', String(zoomed));
+      size.textContent = zoomed ? '适应窗口' : '查看原寸';
+      canvas.scrollTo(0, 0);
+    }
+    function updateSizeControl() {
+      if (!dialog.open || !image.naturalWidth) return;
+      const zoomed = dialog.classList.contains('is-zoomed');
+      size.hidden = !zoomed && image.clientWidth >= image.naturalWidth - 1;
+    }
+
+    size.addEventListener('click', () => {
+      setZoom(!dialog.classList.contains('is-zoomed'));
+      updateSizeControl();
+    });
+    image.addEventListener('load', updateSizeControl);
+    window.addEventListener('resize', updateSizeControl);
     document.querySelectorAll('a[data-preview]').forEach((link) => {
       link.addEventListener('click', (event) => {
         if (!isPlainClick(event)) return;
         title.textContent = link.dataset.previewTitle;
         image.alt = link.querySelector('img')?.alt || title.textContent;
+        size.hidden = true;
         image.src = link.href;
+        setZoom(false);
         dialog.showModal();
+        close.focus();
+        updateSizeControl();
         event.preventDefault();
         trigger = link;
       });
     });
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) dialog.close();
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
     });
     dialog.addEventListener('close', () => {
       trigger?.focus({ preventScroll: true });
       trigger = null;
     });
   }
+
+  const coverTitle = document.getElementById('journal-title');
+  document.addEventListener('myecho:preview-updated', () => {
+    const title = document.getElementById('ed-article-title');
+    if (title && coverTitle.textContent !== title.textContent) coverTitle.textContent = title.textContent;
+  });
 
   const copy = document.getElementById('copy-setup');
   const copyLabel = copy?.querySelector('#copy-label');
