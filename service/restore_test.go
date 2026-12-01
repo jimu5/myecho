@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/crypto/bcrypt"
+
 	"myecho/dal/connect"
 	"myecho/model"
 )
@@ -208,6 +210,77 @@ func TestRestoreStorageAndDatabaseRollbackHelpers_BitsUT(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join(storageRoot, "state.txt"))
 	if err != nil || string(content) != "old" {
 		t.Fatalf("rolled-back storage = %q, %v", content, err)
+	}
+}
+
+func TestRestoreArchivePreservesCurrentAdmin(t *testing.T) {
+	const operatorID = 7
+	const localName, localPassword, localToken = "local-editor", "fixture-passphrase", "fixture-session"
+	hash, err := bcrypt.GenerateFromPassword([]byte(localPassword), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sample, err := os.ReadFile(filepath.Join("..", "website", "assets", "myecho-sample-backup.zip"))
+	if err != nil {
+		t.Fatalf("read sample backup: %v", err)
+	}
+	data, err := json.Marshal(exportData{
+		Version: 1, ExportedAt: time.Now(),
+		Users: []exportUser{
+			{BaseModel: model.BaseModel{ID: operatorID}, Name: "archived-author", PermissionType: model.Normal},
+			{BaseModel: model.BaseModel{ID: 8}, Name: "archived-reader", PermissionType: model.Normal},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name      string
+		archive   []byte
+		userCount int
+	}{
+		{"sample without users", sample, 0},
+		{"different user at operator ID", buildRestoreArchive(t, map[string][]byte{"data.json": data}), 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setupServiceTestDB(t)
+			chdirServiceTestTemp(t)
+			if err := connect.Database.Model(&model.User{}).Create(map[string]interface{}{
+				"id": operatorID, "name": localName, "email": "local-editor@example.invalid",
+				"password": string(hash), "token": localToken, "permission_type": model.Admin,
+			}).Error; err != nil {
+				t.Fatalf("create local administrator: %v", err)
+			}
+			for attempt := 1; attempt <= 2; attempt++ {
+				result, err := RestoreArchive(bytes.NewReader(tc.archive), int64(len(tc.archive)), operatorID)
+				if err != nil {
+					t.Fatalf("restore %d: %v", attempt, err)
+				}
+				if result.Counts.Users != tc.userCount {
+					t.Fatalf("restore %d read %d archive users, want %d", attempt, result.Counts.Users, tc.userCount)
+				}
+				var operator model.User
+				if err := connect.Database.Where("name = ?", localName).First(&operator).Error; err != nil {
+					t.Fatalf("find administrator by original login after restore %d: %v", attempt, err)
+				}
+				if operator.ID != operatorID || operator.PermissionType != model.Admin {
+					t.Fatalf("administrator after restore %d: id %d, role %d", attempt, operator.ID, operator.PermissionType)
+				}
+				if operator.Email != "local-editor@example.invalid" || operator.Token != localToken ||
+					bcrypt.CompareHashAndPassword([]byte(operator.Password), []byte(localPassword)) != nil {
+					t.Fatalf("original account credentials changed after restore %d", attempt)
+				}
+			}
+			if tc.userCount > 0 {
+				var reader model.User
+				if err := connect.Database.Where("name = ?", "archived-reader").First(&reader).Error; err != nil {
+					t.Fatalf("find restored reader: %v", err)
+				}
+				if reader.PermissionType != model.Normal {
+					t.Fatalf("reader role = %d, want %d", reader.PermissionType, model.Normal)
+				}
+			}
+		})
 	}
 }
 

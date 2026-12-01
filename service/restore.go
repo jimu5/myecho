@@ -607,9 +607,13 @@ func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error 
 	for _, user := range currentUsers {
 		currentUsersByID[user.ID] = user
 	}
-	users := make([]model.User, 0, len(data.Users)+1)
-	seenUsers := make(map[uint]struct{}, len(data.Users))
+	_, hasOperator := currentUsersByID[currentUserID]
+	keepOperator := currentUserID != 0 && hasOperator
+	users := make([]model.User, 0, len(data.Users))
 	for _, item := range data.Users {
+		if keepOperator && item.ID == currentUserID {
+			continue
+		}
 		user := model.User{
 			BaseModel:      item.BaseModel,
 			Name:           item.Name,
@@ -620,18 +624,12 @@ func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error 
 			Password:       item.Password,
 			Token:          item.Token,
 		}
-		if current, exists := currentUsersByID[item.ID]; exists && (!data.IncludesSensitive || item.ID == currentUserID) {
+		if current, exists := currentUsersByID[item.ID]; exists && !data.IncludesSensitive {
 			user.Email = current.Email
 			user.Password = current.Password
 			user.Token = current.Token
 		}
 		users = append(users, user)
-		seenUsers[item.ID] = struct{}{}
-	}
-	if current, exists := currentUsersByID[currentUserID]; exists {
-		if _, restored := seenUsers[currentUserID]; !restored {
-			users = append(users, current)
-		}
 	}
 
 	var currentArticles []model.Article
@@ -740,7 +738,7 @@ func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error 
 	deleteModels := []interface{}{
 		&model.Comment{}, &model.ArticleRevision{}, &model.ArticleSlugRedirect{}, &model.ArticleDailyStat{},
 		&model.Article{}, &model.ArticleDetail{}, &model.Tag{}, &model.Category{},
-		&model.Link{}, &model.File{}, &model.Theme{}, &model.Setting{}, &model.User{},
+		&model.Link{}, &model.File{}, &model.Theme{}, &model.Setting{},
 	}
 	session := tx.Session(&gorm.Session{AllowGlobalUpdate: true, SkipHooks: true})
 	if err := session.Exec("DELETE FROM article_tags").Error; err != nil {
@@ -750,6 +748,14 @@ func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error 
 		if err := session.Unscoped().Delete(value).Error; err != nil {
 			return err
 		}
+	}
+	userDelete := session.Unscoped()
+	if keepOperator {
+		// The signed-in account belongs to the destination, including its login and role.
+		userDelete = userDelete.Where("id <> ?", currentUserID)
+	}
+	if err := userDelete.Delete(&model.User{}).Error; err != nil {
+		return err
 	}
 	createValues := []interface{}{
 		&users, &data.Categories, &data.Tags, &data.ArticleDetails, &articles,
