@@ -26,9 +26,10 @@ import (
 const maxRestoreRecords = 1_000_000
 
 var (
-	ErrInvalidBackup   = errors.New("invalid backup archive")
-	ErrRestoreTooLarge = errors.New("backup exceeds the 512 MiB safety limit")
-	restoreMu          sync.Mutex
+	ErrInvalidBackup          = errors.New("invalid backup archive")
+	ErrRestoreTooLarge        = errors.New("backup exceeds the 512 MiB safety limit")
+	ErrRestoreAccountConflict = errors.New("备份中的其他账号与当前站长使用相同的用户名或邮箱。请在用户名及邮箱均与备份不同的新站管理员账号下恢复。")
+	restoreMu                 sync.Mutex
 )
 
 type RestoreCounts struct {
@@ -62,7 +63,14 @@ type RestoreResult struct {
 }
 
 func PreviewRestoreArchive(reader io.ReaderAt, size int64) (RestorePreview, error) {
-	_, preview, err := readRestoreArchive(reader, size, "")
+	return PreviewRestoreArchiveForUser(reader, size, 0)
+}
+
+func PreviewRestoreArchiveForUser(reader io.ReaderAt, size int64, currentUserID uint) (RestorePreview, error) {
+	data, preview, err := readRestoreArchive(reader, size, "")
+	if err == nil && currentUserID != 0 && len(data.Users) > 0 {
+		_, _, err = prepareRestoreUsers(connect.Database, data, currentUserID)
+	}
 	return preview, err
 }
 
@@ -598,18 +606,22 @@ func restorePreview(data exportData, storageFiles int, storageBytes int64) Resto
 	}
 }
 
-func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error {
+func prepareRestoreUsers(tx *gorm.DB, data exportData, currentUserID uint) ([]model.User, bool, error) {
 	var currentUsers []model.User
 	if err := tx.Find(&currentUsers).Error; err != nil {
-		return err
+		return nil, false, err
 	}
 	currentUsersByID := make(map[uint]model.User, len(currentUsers))
 	for _, user := range currentUsers {
 		currentUsersByID[user.ID] = user
 	}
-	users := make([]model.User, 0, len(data.Users)+1)
-	seenUsers := make(map[uint]struct{}, len(data.Users))
+	operator, hasOperator := currentUsersByID[currentUserID]
+	keepOperator := currentUserID != 0 && hasOperator
+	users := make([]model.User, 0, len(data.Users))
 	for _, item := range data.Users {
+		if keepOperator && item.ID == currentUserID {
+			continue
+		}
 		user := model.User{
 			BaseModel:      item.BaseModel,
 			Name:           item.Name,
@@ -620,18 +632,24 @@ func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error 
 			Password:       item.Password,
 			Token:          item.Token,
 		}
-		if current, exists := currentUsersByID[item.ID]; exists && (!data.IncludesSensitive || item.ID == currentUserID) {
+		if current, exists := currentUsersByID[item.ID]; exists && !data.IncludesSensitive {
 			user.Email = current.Email
 			user.Password = current.Password
 			user.Token = current.Token
 		}
-		users = append(users, user)
-		seenUsers[item.ID] = struct{}{}
-	}
-	if current, exists := currentUsersByID[currentUserID]; exists {
-		if _, restored := seenUsers[currentUserID]; !restored {
-			users = append(users, current)
+		if keepOperator && ((operator.Name != "" && user.Name == operator.Name) ||
+			(operator.Email != "" && user.Email == operator.Email)) {
+			return nil, false, ErrRestoreAccountConflict
 		}
+		users = append(users, user)
+	}
+	return users, keepOperator, nil
+}
+
+func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error {
+	users, keepOperator, err := prepareRestoreUsers(tx, data, currentUserID)
+	if err != nil {
+		return err
 	}
 
 	var currentArticles []model.Article
@@ -740,7 +758,7 @@ func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error 
 	deleteModels := []interface{}{
 		&model.Comment{}, &model.ArticleRevision{}, &model.ArticleSlugRedirect{}, &model.ArticleDailyStat{},
 		&model.Article{}, &model.ArticleDetail{}, &model.Tag{}, &model.Category{},
-		&model.Link{}, &model.File{}, &model.Theme{}, &model.Setting{}, &model.User{},
+		&model.Link{}, &model.File{}, &model.Theme{}, &model.Setting{},
 	}
 	session := tx.Session(&gorm.Session{AllowGlobalUpdate: true, SkipHooks: true})
 	if err := session.Exec("DELETE FROM article_tags").Error; err != nil {
@@ -750,6 +768,14 @@ func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error 
 		if err := session.Unscoped().Delete(value).Error; err != nil {
 			return err
 		}
+	}
+	userDelete := session.Unscoped()
+	if keepOperator {
+		// The signed-in account belongs to the destination, including its login and role.
+		userDelete = userDelete.Where("id <> ?", currentUserID)
+	}
+	if err := userDelete.Delete(&model.User{}).Error; err != nil {
+		return err
 	}
 	createValues := []interface{}{
 		&users, &data.Categories, &data.Tags, &data.ArticleDetails, &articles,

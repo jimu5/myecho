@@ -197,7 +197,10 @@ func TestCommentAdminFiltersAndReply_BitsUT(t *testing.T) {
 func TestImportRejectsInvalidArchive_BitsUT(t *testing.T) {
 	app := fiber.New()
 	app.Use(middleware.CommonErrorHandler)
-	app.Post("/import", Import)
+	app.Post("/import", func(c *fiber.Ctx) error {
+		c.Locals("user", &model.User{BaseModel: model.BaseModel{ID: 1}})
+		return c.Next()
+	}, Import)
 
 	resp := doJSONRequest(t, app, fiber.MethodPost, "/import?dry_run=invalid", "", "")
 	if resp.StatusCode != fiber.StatusBadRequest {
