@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f7f2" media="(prefers-color-scheme:light)">
   <meta name="theme-color" content="#181b1a" media="(prefers-color-scheme:dark)">
-  <meta name="description" content="Myecho 是带 Markdown 写作后台的自托管博客。比较 Myecho、Hugo、Ghost 和 WordPress 的发文与迁站方式，下载一份带图片和修订记录的 Myecho 示例备份。">
-  <title>Myecho · 带写作后台和迁站备份的自托管博客</title>
+  <meta name="description" content="Myecho 是一个可以自己搭建的个人博客。在浏览器里写 Markdown，给同一篇手记换个阅读主题，搬站时把原稿、照片和留言一起带走。">
+  <title>Myecho · 自己的博客</title>
   <link rel="icon" href="assets/icon.png" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="demo.css">
@@ -22,7 +22,7 @@
       <a class="brand" href="#top" aria-label="Myecho 官网首页"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myecho</a>
       <button id="menu-toggle" class="menu-toggle" aria-label="打开导航菜单" aria-expanded="false" aria-controls="site-nav" hidden><span></span><span></span></button>
       <nav id="site-nav" aria-label="主导航">
-        <a href="#compare">选型对比</a><a href="#experience">写作体验</a><a href="#themes">主题试读</a><a href="#start">搭建指南</a>
+        <a href="#experience">写作体验</a><a href="#themes">主题试读</a><a href="#backup-sample">内容备份</a><a href="#start">搭建指南</a>
         <a class="repo-link" href="https://github.com/jimu5/myecho">GitHub</a>
       </nav>
     </div>
@@ -32,11 +32,11 @@
       <div class="shell hero-spread">
         <div class="hero-copy">
           <p class="eyebrow">个人博客 · 自托管</p>
-          <h1 id="hero-title">在后台发文，<br><em>搬站带上原图。</em></h1>
-          <p class="hero-intro">一个人打理博客，平时打开浏览器就能写 Markdown、存草稿、定时发文。将来换服务器，可以在后台把文章、旧稿、评论和上传的图片打成一个 ZIP，到新 Myecho 站恢复。</p>
+          <h1 id="hero-title">把日常写进<br><em>自己的博客。</em></h1>
+          <p class="hero-intro">在浏览器里写 Markdown，给同一篇手记换个版式。哪天换服务器，原稿、照片和读者的留言也能一起带走。</p>
           <div class="hero-actions">
             <a class="button button-primary" href="#experience" data-start-writing><span data-start-writing-label>看写作示例</span></a>
-            <a class="button button-secondary" href="#compare">和其他博客怎么选</a>
+            <a class="button button-secondary" href="#start">搭建自己的博客</a>
           </div>
         </div>
         <a class="journal" href="#themes" aria-labelledby="journal-open journal-title">
@@ -44,51 +44,6 @@
           <div class="journal-photo"><img src="assets/mint-journal.webp" width="1200" height="800" alt="晨光照在窗台上的薄荷叶和蓝色盆托上" fetchpriority="high"></div>
           <div class="journal-foot"><div><p>生活手记</p><h2 id="journal-title">阳台上的薄荷</h2></div><span class="journal-read" id="journal-open">试读文章</span></div>
         </a>
-      </div>
-    </section>
-
-    <section class="section fit-section" id="compare" aria-labelledby="fit-title">
-      <div class="shell">
-        <p class="eyebrow">选型对比</p>
-        <h2 id="fit-title">你想怎样打理博客？</h2>
-        <div class="fit-layout">
-          <table class="fit-table" aria-labelledby="fit-title">
-            <thead><tr><th scope="col">系统</th><th scope="col">日常怎样发文</th><th scope="col">迁站时带走什么</th></tr></thead>
-            <tbody>
-              <tr class="fit-myecho">
-                <th scope="row">Myecho</th>
-                <td><span class="fit-field" aria-hidden="true">日常发文</span>在自己的后台写 Markdown，存草稿或定时发布。发新文章无需重新构建网站。</td>
-                <td><span class="fit-field" aria-hidden="true">迁站备份</span>后台导出 ZIP，到新 Myecho 站先核对数量，再确认恢复。备份总量上限 512 MiB，单个文件上限 256 MiB。 <a href="#backup-sample">查看备份样本</a></td>
-              </tr>
-              <tr>
-                <th scope="row">Hugo</th>
-                <td><span class="fit-field" aria-hidden="true">日常发文</span>用熟悉的编辑器改 Markdown 文件，生成静态页面。适合想用 Git 管理文章的人。</td>
-                <td><span class="fit-field" aria-hidden="true">迁站备份</span>保留项目里的稿件、配置、主题和图片，就能重新生成站点，部署到静态托管。 <a href="https://gohugo.io/getting-started/quick-start/">Hugo 快速入门</a></td>
-              </tr>
-              <tr>
-                <th scope="row">Ghost</th>
-                <td><span class="fit-field" aria-hidden="true">日常发文</span>在后台编稿，向会员发布内容或发送邮件简报。适合经营订阅出版物。 <a href="https://ghost.org/help/setup-members/">会员指南</a></td>
-                <td><span class="fit-field" aria-hidden="true">迁站备份</span>自托管站可运行 <code>ghost backup</code>，将文章、会员清单、主题和媒体一起打包。 <a href="https://docs.ghost.org/ghost-cli#ghost-backup">Ghost 备份说明</a></td>
-              </tr>
-              <tr>
-                <th scope="row">WordPress</th>
-                <td><span class="fit-field" aria-hidden="true">日常发文</span>用区块编排页面，通过插件扩展站点。适合需要特定插件或复杂页面的站长。 <a href="https://wordpress.org/plugins/">插件目录</a></td>
-                <td><span class="fit-field" aria-hidden="true">迁站备份</span>内置导出可把文章和评论保存为 <a href="https://wordpress.org/documentation/article/tools-export-screen/">WXR 文件</a>。完整备份还需数据库和站点文件。 <a href="https://developer.wordpress.org/advanced-administration/security/backup/">WordPress 备份指南</a></td>
-              </tr>
-            </tbody>
-          </table>
-          <aside class="fit-sample" id="backup-sample" aria-labelledby="sample-title">
-            <p class="fit-kicker">Myecho 样站导出</p>
-            <h3 id="sample-title">拆开一份备份看。</h3>
-            <p>这份固定样本由 Myecho 的备份功能生成。下载后直接解压，就能找到《阳台上的薄荷》的原稿和配图。</p>
-            <dl class="fit-files">
-              <div><dt><code>data.json</code></dt><dd>1 篇文章、1 份旧稿、1 条评论和 1 条旧网址跳转记录。</dd></div>
-              <div><dt><code>storage/</code></dt><dd>正文引用的薄荷照片，随包保存的 WebP 原图。</dd></div>
-            </dl>
-            <a class="button button-primary fit-download" href="assets/myecho-sample-backup.zip" download>下载示例 ZIP · 约 42 KB</a>
-            <p class="fit-note">这份样本已在新站实际恢复，旧稿和原图都能找回，站长仍可用原账号登录。正式恢复会替换目标站内容，Myecho 会先创建恢复点。</p>
-          </aside>
-        </div>
       </div>
     </section>
 
@@ -157,10 +112,7 @@
             <p class="eyebrow rd-label">主题试读</p>
             <h2 id="themes-title">读一篇主题样刊。</h2>
           </div>
-          <div class="fit-theme-intro">
-            <p class="rd-lede">阅读示例，也可以查看四款内置主题的原图。</p>
-            <a class="fit-inline" href="#compare">与其他博客系统对比</a>
-          </div>
+          <p class="rd-lede">阅读示例，也可以查看四款内置主题的原图。</p>
         </div>
         <div class="rd-layout">
           <fieldset class="rd-choices" hidden>
@@ -216,7 +168,27 @@
             </figcaption>
           </figure>
         </div>
-        <p class="fit-theme-note">在自己的 Myecho 站换主题时，可以先用一篇已发布的文章检查手机和桌面排版，确认应用后，读者才会看到新主题。</p>
+        <p class="theme-note">在自己的博客里，也可以先拿一篇已发布的文章试排。看过手机和桌面上的样子，再把新主题用到全站。</p>
+      </div>
+    </section>
+
+    <section class="section archive" id="backup-sample" aria-labelledby="archive-title">
+      <div class="shell archive-layout">
+        <div>
+          <p class="eyebrow">内容备份</p>
+          <h2 id="archive-title">搬家时，把留言也带上。</h2>
+          <p class="archive-copy">《阳台上的薄荷》改过一次稿，配了一张照片，也收到了一条留言。它们都在这份从 Myecho 后台导出的样站备份里。</p>
+          <a class="button button-primary" href="assets/myecho-sample-backup.zip" download>下载样站备份 · 约 42 KB</a>
+          <details class="install-tools archive-details">
+            <summary>解压后有什么？怎么恢复？</summary>
+            <p><code>data.json</code> 里是正文、旧稿、留言和旧网址的跳转记录。<code>storage/</code> 里是文章用到的 WebP 原图。</p>
+            <p>这份样本已在新 Myecho 站恢复验证。恢复前可以先核对内容，确认后系统会创建恢复点，再替换目标站内容。内置备份总量上限为 512 MiB，单个文件上限为 256 MiB。</p>
+          </details>
+        </div>
+        <figure class="archive-letter">
+          <blockquote>我窗台上的薄荷也冒了新叶，明早也摘两片泡茶。</blockquote>
+          <figcaption>《阳台上的薄荷》下的示例留言</figcaption>
+        </figure>
       </div>
     </section>
 
