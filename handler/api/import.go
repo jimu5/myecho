@@ -28,14 +28,15 @@ func Import(c *fiber.Ctx) error {
 	}
 	defer file.Close()
 
+	currentUserID := handler.GetUserFromCtx(c).ID
 	if dryRun {
-		preview, err := service.PreviewRestoreArchive(file, header.Size)
+		preview, err := service.PreviewRestoreArchiveForUser(file, header.Size, currentUserID)
 		if err != nil {
 			return restoreErrorResponse(c, err)
 		}
 		return handler.Success(c, preview)
 	}
-	result, err := service.RestoreArchive(file, header.Size, handler.GetUserFromCtx(c).ID)
+	result, err := service.RestoreArchive(file, header.Size, currentUserID)
 	if err != nil {
 		return restoreErrorResponse(c, err)
 	}
@@ -46,6 +47,8 @@ func restoreErrorResponse(c *fiber.Ctx, err error) error {
 	switch {
 	case errors.Is(err, service.ErrRestoreTooLarge), errors.Is(err, service.ErrExportTooLarge):
 		return ErrorResponse(c, fiber.StatusRequestEntityTooLarge, CommonBadError, err.Error())
+	case errors.Is(err, service.ErrRestoreAccountConflict):
+		return ErrorResponse(c, fiber.StatusConflict, CommonBadError, err.Error())
 	case errors.Is(err, service.ErrInvalidBackup):
 		return ParseErrorResponse(c, err.Error())
 	default:

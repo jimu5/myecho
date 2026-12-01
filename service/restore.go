@@ -26,9 +26,10 @@ import (
 const maxRestoreRecords = 1_000_000
 
 var (
-	ErrInvalidBackup   = errors.New("invalid backup archive")
-	ErrRestoreTooLarge = errors.New("backup exceeds the 512 MiB safety limit")
-	restoreMu          sync.Mutex
+	ErrInvalidBackup          = errors.New("invalid backup archive")
+	ErrRestoreTooLarge        = errors.New("backup exceeds the 512 MiB safety limit")
+	ErrRestoreAccountConflict = errors.New("备份中的其他账号与当前站长使用相同的用户名或邮箱。请在用户名及邮箱均与备份不同的新站管理员账号下恢复。")
+	restoreMu                 sync.Mutex
 )
 
 type RestoreCounts struct {
@@ -62,7 +63,14 @@ type RestoreResult struct {
 }
 
 func PreviewRestoreArchive(reader io.ReaderAt, size int64) (RestorePreview, error) {
-	_, preview, err := readRestoreArchive(reader, size, "")
+	return PreviewRestoreArchiveForUser(reader, size, 0)
+}
+
+func PreviewRestoreArchiveForUser(reader io.ReaderAt, size int64, currentUserID uint) (RestorePreview, error) {
+	data, preview, err := readRestoreArchive(reader, size, "")
+	if err == nil && currentUserID != 0 && len(data.Users) > 0 {
+		_, _, err = prepareRestoreUsers(connect.Database, data, currentUserID)
+	}
 	return preview, err
 }
 
@@ -598,16 +606,16 @@ func restorePreview(data exportData, storageFiles int, storageBytes int64) Resto
 	}
 }
 
-func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error {
+func prepareRestoreUsers(tx *gorm.DB, data exportData, currentUserID uint) ([]model.User, bool, error) {
 	var currentUsers []model.User
 	if err := tx.Find(&currentUsers).Error; err != nil {
-		return err
+		return nil, false, err
 	}
 	currentUsersByID := make(map[uint]model.User, len(currentUsers))
 	for _, user := range currentUsers {
 		currentUsersByID[user.ID] = user
 	}
-	_, hasOperator := currentUsersByID[currentUserID]
+	operator, hasOperator := currentUsersByID[currentUserID]
 	keepOperator := currentUserID != 0 && hasOperator
 	users := make([]model.User, 0, len(data.Users))
 	for _, item := range data.Users {
@@ -629,7 +637,19 @@ func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error 
 			user.Password = current.Password
 			user.Token = current.Token
 		}
+		if keepOperator && ((operator.Name != "" && user.Name == operator.Name) ||
+			(operator.Email != "" && user.Email == operator.Email)) {
+			return nil, false, ErrRestoreAccountConflict
+		}
 		users = append(users, user)
+	}
+	return users, keepOperator, nil
+}
+
+func replaceRestoreData(tx *gorm.DB, data exportData, currentUserID uint) error {
+	users, keepOperator, err := prepareRestoreUsers(tx, data, currentUserID)
+	if err != nil {
+		return err
 	}
 
 	var currentArticles []model.Article

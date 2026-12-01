@@ -284,6 +284,74 @@ func TestRestoreArchivePreservesCurrentAdmin(t *testing.T) {
 	}
 }
 
+func TestRestoreArchiveRejectsOperatorLoginConflict(t *testing.T) {
+	setupServiceTestDB(t)
+	chdirServiceTestTemp(t)
+	const operatorID = 7
+	const login, email = "local-editor", "local-editor@example.invalid"
+	if err := connect.Database.Model(&model.User{}).Create(map[string]interface{}{
+		"id": operatorID, "name": login, "email": email, "permission_type": model.Admin,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := connect.Database.Create(&model.Setting{Key: "SiteTitle", Value: "Original site"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir("storage", 0755); err != nil {
+		t.Fatal(err)
+	}
+	const localFile = "storage/site.txt"
+	if err := os.WriteFile(localFile, []byte("original"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ field, name, email string }{
+		{"username", login, ""},
+		{"email", "archived-author", email},
+	} {
+		t.Run(tc.field, func(t *testing.T) {
+			data, err := json.Marshal(exportData{
+				Version:           1,
+				ExportedAt:        time.Now(),
+				IncludesSensitive: tc.email != "",
+				Users: []exportUser{{
+					BaseModel: model.BaseModel{ID: 3}, Name: tc.name, Email: tc.email, PermissionType: model.Normal,
+				}},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			reader := bytes.NewReader(buildRestoreArchive(t, map[string][]byte{
+				"data.json": data,
+				localFile:   []byte("replacement"),
+			}))
+			if _, err := PreviewRestoreArchive(reader, reader.Size()); err != nil {
+				t.Fatalf("valid archive failed format preview: %v", err)
+			}
+			if _, err := PreviewRestoreArchiveForUser(reader, reader.Size(), operatorID); !errors.Is(err, ErrRestoreAccountConflict) {
+				t.Errorf("operator preview error = %v, want ErrRestoreAccountConflict", err)
+			}
+			if _, err := RestoreArchive(reader, reader.Size(), operatorID); !errors.Is(err, ErrRestoreAccountConflict) {
+				t.Errorf("restore error = %v, want ErrRestoreAccountConflict", err)
+			}
+		})
+	}
+	var users []model.User
+	if err := connect.Database.Find(&users).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(users) != 1 || users[0].ID != operatorID || users[0].Name != login ||
+		users[0].Email != email || users[0].PermissionType != model.Admin {
+		t.Error("rejected restore changed the local accounts")
+	}
+	var title model.Setting
+	if err := connect.Database.Where("key = ?", "SiteTitle").First(&title).Error; err != nil || title.Value != "Original site" {
+		t.Errorf("rejected restore changed the site title: %v", err)
+	}
+	if content, err := os.ReadFile(localFile); err != nil || string(content) != "original" {
+		t.Errorf("rejected restore changed the local file: %v", err)
+	}
+}
+
 func TestReplaceRestoreDataRestoresSensitiveArchive_BitsUT(t *testing.T) {
 	setupServiceTestDB(t)
 	private := false
