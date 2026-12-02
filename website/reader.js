@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
   syncWriting();
   section.querySelector('#themes-title').textContent = '给这篇文章换个主题。';
   section.querySelector('.rd-lede').textContent = editorReady
-    ? '四种版式，读的都是你在上方写下的文字。' : '切换主题，看看同一篇文章的不同排版。';
+    ? '用刚写的手记，试读四种版式。' : '切换主题，看看同一篇文章的不同排版。';
   const readLink = document.querySelector('.ed-read-link');
   if (readLink) readLink.textContent = '用四种主题试读';
   empty.querySelector('a').hidden = !editorReady;

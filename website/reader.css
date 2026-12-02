@@ -1,13 +1,3 @@
-.rd-section { background: var(--subtle); border-top: 1px solid var(--line); }
-.rd-intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: .75rem 2rem;
-  margin-block-end: clamp(1.6rem, 3.5vw, 3rem);
-}
-.rd-lede { margin: 0; color: var(--muted); line-height: 1.7; }
 .rd-layout {
   display: grid;
   grid-template-columns: minmax(13rem, .32fr) minmax(0, 1fr);
