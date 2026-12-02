@@ -39,6 +39,38 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  if (nav && 'IntersectionObserver' in window) {
+    const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+    const sections = links.map((link) => document.getElementById(link.hash.slice(1)));
+    const hero = document.querySelector('.hero');
+    const footer = document.querySelector('footer');
+    const markSection = () => {
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+      const readingLine = atEnd ? window.innerHeight : window.innerHeight * .35;
+      let last;
+      for (const section of sections) {
+        if (section && section.getBoundingClientRect().top <= readingLine) last = section;
+      }
+      for (const link of links) {
+        if (last && link.hash === '#' + last.id) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    };
+    const locationObserver = new IntersectionObserver(markSection, { rootMargin: '-34% 0px -64% 0px' });
+    for (const section of [hero, ...sections]) {
+      if (section) locationObserver.observe(section);
+    }
+    if (footer) new IntersectionObserver(markSection, {threshold: 1}).observe(footer);
+    const appearanceObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('in-view');
+        appearanceObserver.unobserve(entry.target);
+      }
+    });
+    document.querySelectorAll('[data-reveal]').forEach((element) => appearanceObserver.observe(element));
+  }
+
   const dialog = document.getElementById('preview-dialog');
   const image = dialog?.querySelector('#preview-image');
   const title = dialog?.querySelector('#preview-title');
@@ -98,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const coverTitle = document.getElementById('journal-title');
   document.addEventListener('myecho:preview-updated', () => {
     const title = document.getElementById('ed-article-title');
-    if (title && coverTitle.textContent !== title.textContent) coverTitle.textContent = title.textContent;
+    if (title && coverTitle && coverTitle.textContent !== title.textContent) coverTitle.textContent = title.textContent;
   });
 
   const copy = document.getElementById('copy-setup');

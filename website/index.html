@@ -3,15 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f8f7f2" media="(prefers-color-scheme:light)">
-  <meta name="theme-color" content="#181b1a" media="(prefers-color-scheme:dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+  <meta name="theme-color" content="#141620" media="(prefers-color-scheme:dark)">
   <meta name="description" content="Myecho 是一个可以自己搭建的个人博客。在浏览器里写 Markdown，给同一篇手记换个阅读主题，搬站时把原稿、照片和留言一起带走。">
   <title>Myecho · 自己的博客</title>
   <link rel="icon" href="assets/icon.png" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="demo.css">
   <link rel="stylesheet" href="reader.css">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="gallery.css">
   <script defer src="site.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="gallery.js"></script>
   <script defer src="demo.js"></script>
   <script defer src="reader.js"></script>
 </head>
@@ -22,178 +26,231 @@
       <a class="brand" href="#top" aria-label="Myecho 官网首页"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myecho</a>
       <button id="menu-toggle" class="menu-toggle" aria-label="打开导航菜单" aria-expanded="false" aria-controls="site-nav" hidden><span></span><span></span></button>
       <nav id="site-nav" aria-label="主导航">
-        <a href="#experience">写作体验</a><a href="#themes">主题试读</a><a href="#backup-sample">内容备份</a><a href="#start">搭建指南</a>
-        <a class="repo-link" href="https://github.com/jimu5/myecho">GitHub</a>
+        <a href="#studio">互动演示</a><a href="#screens">界面实景</a><a href="#start">搭建指南</a>
       </nav>
+      <a class="repo-link" href="https://github.com/jimu5/myecho">GitHub</a>
     </div>
   </header>
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="shell hero-spread">
+      <div class="shell hero-desk">
         <div class="hero-copy">
-          <p class="eyebrow">个人博客 · 自托管</p>
+          <p class="hero-category">自托管个人博客</p>
           <h1 id="hero-title">把日常写进<br><em>自己的博客。</em></h1>
-          <p class="hero-intro">在浏览器里写 Markdown，给同一篇手记换个版式。哪天换服务器，原稿、照片和读者的留言也能一起带走。</p>
+          <p class="hero-intro">在浏览器里写 Markdown，给同一篇手记换个版式。<br class="hero-break">哪天换服务器，原稿、照片和留言也能一起带走。</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#experience" data-start-writing><span data-start-writing-label>看写作示例</span></a>
+            <a class="button button-dark" href="#experience" data-start-writing><span data-start-writing-label>看写作示例</span></a>
             <a class="button button-secondary" href="#start">搭建自己的博客</a>
           </div>
         </div>
-        <a class="journal" href="#themes" aria-labelledby="journal-open journal-title">
-          <div class="journal-masthead"><strong lang="en">Echo Journal</strong><span>博客样刊</span></div>
-          <div class="journal-photo"><img src="assets/mint-journal.webp" width="1200" height="800" alt="晨光照在窗台上的薄荷叶和蓝色盆托上" fetchpriority="high"></div>
-          <div class="journal-foot"><div><p>生活手记</p><h2 id="journal-title">阳台上的薄荷</h2></div><span class="journal-read" id="journal-open">试读文章</span></div>
+        <a class="desk-print" href="#themes" aria-labelledby="journal-open journal-title">
+          <img src="assets/mint-journal.webp" width="1200" height="800" alt="窗台上的薄荷和蓝色盆托" fetchpriority="high">
+          <span class="print-caption"><span id="journal-title">阳台上的薄荷</span><span id="journal-open">试读</span></span>
+        </a>
+        <a class="desk-file" href="#backup-sample">
+          <span class="file-icon" aria-hidden="true"></span>
+          <span><strong>手记备份</strong><small>ZIP · 42 KB</small></span>
         </a>
       </div>
     </section>
 
-    <section class="section ed-section" id="experience" aria-labelledby="experience-title">
-      <div class="shell">
-        <div class="ed-intro">
-          <div>
-            <p class="eyebrow">写作体验</p>
-            <h2 id="experience-title">写一篇阳台手记。</h2>
-          </div>
-          <p class="ed-intro-copy" id="ed-intro-copy">读一篇用 Markdown 写成的手记。</p>
+    <section class="section studio" id="studio" aria-labelledby="studio-title">
+      <div class="shell studio-shell">
+        <div class="studio-heading" data-reveal>
+          <p class="eyebrow">互动演示</p>
+          <h2 id="studio-title">一篇手记，从写到读。</h2>
         </div>
-        <div class="ed-workbench" id="ed-workbench" data-view="write">
-          <div class="ed-switch" id="ed-switch" role="group" aria-label="选择试写视图" hidden>
-            <button type="button" data-ed-view="write" aria-pressed="true" aria-controls="ed-write-pane">写作</button>
-            <button type="button" data-ed-view="preview" aria-pressed="false" aria-controls="ed-preview-pane">预览</button>
+        <div class="studio-toolbar">
+          <nav data-scene-tabs aria-label="演示场景">
+            <a id="tab-write" href="#experience">写手记</a>
+            <a id="tab-read" href="#themes">换主题</a>
+            <a id="tab-backup" href="#backup-sample">看备份</a>
+          </nav>
+          <div class="tour-controls">
+            <button type="button" id="tour-toggle" hidden><i aria-hidden="true"></i><span data-tour-label>播放导览</span></button>
+            <button type="button" id="tour-replay" aria-label="从头重播导览" title="从头重播导览" hidden><i aria-hidden="true">↺</i></button>
           </div>
-          <div class="ed-panes">
-            <div class="ed-write-pane" id="ed-write-pane" hidden>
-              <div class="ed-pane-head"><label for="ed-source"><span lang="en">Markdown</span> 原稿</label></div>
-              <textarea class="ed-source" id="ed-source" rows="10" spellcheck="false" aria-label="Markdown 原稿" aria-describedby="ed-intro-copy ed-storage" placeholder="在这里写下正文…"># 阳台上的薄荷
+        </div>
+        <div class="studio-frame">
+          <div class="frame-bar" aria-hidden="true"><span class="frame-dots"></span><span>Myecho</span></div>
+          <section class="studio-panel ed-section" id="experience" data-scene aria-labelledby="experience-title">
+            <div class="scene-intro ed-intro">
+              <h3 id="experience-title">写一篇阳台手记。</h3>
+              <p class="ed-intro-copy" id="ed-intro-copy">读一篇用 Markdown 写成的手记。</p>
+            </div>
+            <div class="ed-workbench" id="ed-workbench" data-view="write">
+              <div class="ed-switch" id="ed-switch" role="group" aria-label="选择试写视图" hidden>
+                <button type="button" data-ed-view="write" aria-pressed="true" aria-controls="ed-write-pane">写作</button>
+                <button type="button" data-ed-view="preview" aria-pressed="false" aria-controls="ed-preview-pane">预览</button>
+              </div>
+              <div class="ed-panes">
+                <div class="ed-write-pane" id="ed-write-pane" hidden>
+                  <div class="ed-pane-head"><label for="ed-source"><span lang="en">Markdown</span> 原稿</label></div>
+                  <textarea class="ed-source" id="ed-source" rows="10" spellcheck="false" aria-label="Markdown 原稿" aria-describedby="ed-intro-copy ed-storage" placeholder="在这里写下正文…"># 阳台上的薄荷
 
 清晨推开阳台门，薄荷又冒出了一对小叶子。我沿着盆边浇了一圈水，等泥土的颜色慢慢变深。
 
 ## 摘两片泡茶
 
 挑两片**薄荷叶**洗净，轻轻揉一下，再放进杯子。热水刚倒进去，那股清凉的香气就飘到了窗边。</textarea>
-            </div>
-            <div class="ed-preview-pane" id="ed-preview-pane">
-              <div class="ed-pane-head">阅读预览</div>
-              <article class="ed-paper" tabindex="0" aria-labelledby="ed-article-title">
-                <h3 class="ed-article-title" id="ed-article-title">阳台上的薄荷</h3>
-                <div class="ed-prose" id="demo-rendered" data-empty="false">
-                  <p>清晨推开阳台门，薄荷又冒出了一对小叶子。我沿着盆边浇了一圈水，等泥土的颜色慢慢变深。</p>
-                  <h4>摘两片泡茶</h4>
-                  <p>挑两片<strong>薄荷叶</strong>洗净，轻轻揉一下，再放进杯子。热水刚倒进去，那股清凉的香气就飘到了窗边。</p>
                 </div>
-              </article>
-            </div>
-          </div>
-          <div class="ed-controls" id="ed-controls" hidden>
-            <span class="ed-storage" id="ed-storage">草稿仅保存在此浏览器</span>
-            <button type="button" class="ed-reset" id="ed-reset" hidden disabled>恢复示例</button>
-            <span class="ed-feedback" id="ed-feedback" role="status"></span>
-          </div>
-          <div class="ed-conflict" id="ed-conflict" hidden>
-            <span id="ed-conflict-note">另一标签页同时改写，关闭本页前可找回你的版本。</span>
-            <button type="button" id="ed-recover">找回本页草稿</button>
-          </div>
-        </div>
-        <div class="ed-links">
-          <a class="ed-read-link" href="#themes">查看主题样刊</a>
-          <nav class="ed-screens" aria-label="Myecho 真实界面截图">
-            <span>界面截图</span>
-            <a href="assets/writing.webp" data-preview data-preview-title="文章编辑器">文章编辑器</a>
-            <a href="assets/reading.webp" data-preview data-preview-title="读者搜索结果">读者搜索</a>
-            <a href="assets/manage.webp" data-preview data-preview-title="手机上的文章管理">手机后台</a>
-          </nav>
-        </div>
-      </div>
-    </section>
-    <section class="section rd-section" id="themes" aria-labelledby="themes-title">
-      <div class="shell">
-        <div class="rd-intro">
-          <div>
-            <p class="eyebrow rd-label">主题试读</p>
-            <h2 id="themes-title">读一篇主题样刊。</h2>
-          </div>
-          <p class="rd-lede">阅读示例，也可以查看四款内置主题的原图。</p>
-        </div>
-        <div class="rd-layout">
-          <fieldset class="rd-choices" hidden>
-            <legend>选择试读主题</legend>
-            <div class="rd-options">
-              <label class="rd-option">
-                <span class="rd-swatch rd-forest-swatch" aria-hidden="true"></span>
-                <span><strong class="rd-option-name">森林手记</strong><small>暖纸与森林绿</small></span>
-                <input type="radio" name="rd-theme" value="default" aria-controls="rd-sheet" checked>
-              </label>
-              <label class="rd-option">
-                <span class="rd-swatch rd-paper-swatch" aria-hidden="true"></span>
-                <span><strong class="rd-option-name">极简书页</strong><small>衬线字与留白</small></span>
-                <input type="radio" name="rd-theme" value="paper" aria-controls="rd-sheet">
-              </label>
-              <label class="rd-option">
-                <span class="rd-swatch rd-night-swatch" aria-hidden="true"></span>
-                <span><strong class="rd-option-name">数字夜刊</strong><small>冷光与等宽字</small></span>
-                <input type="radio" name="rd-theme" value="night" aria-controls="rd-sheet">
-              </label>
-              <label class="rd-option">
-                <span class="rd-swatch rd-anime-swatch" aria-hidden="true"></span>
-                <span><strong class="rd-option-name">星樱放送</strong><small>樱粉与漫画网点</small></span>
-                <input type="radio" name="rd-theme" value="anime" aria-controls="rd-sheet">
-              </label>
-            </div>
-          </fieldset>
-          <figure class="rd-figure">
-            <article class="rd-sheet" id="rd-sheet" data-rd-theme="default" aria-labelledby="rd-article-title">
-              <header class="rd-masthead">
-                <span class="rd-imprint"><i class="rd-mark" aria-hidden="true"></i><b class="rd-current-name">森林手记</b></span>
-                <span class="rd-category">生活随笔</span>
-              </header>
-              <div class="rd-page">
-                <h3 class="rd-title" id="rd-article-title">阳台上的薄荷</h3>
-                <div class="rd-body">
-                  <p>清晨推开阳台门，薄荷又冒出了一对小叶子。我沿着盆边浇了一圈水，等泥土的颜色慢慢变深。</p>
-                  <h4>摘两片泡茶</h4>
-                  <p>挑两片<strong>薄荷叶</strong>洗净，轻轻揉一下，再放进杯子。热水刚倒进去，那股清凉的香气就飘到了窗边。</p>
+                <div class="ed-preview-pane" id="ed-preview-pane">
+                  <div class="ed-pane-head">阅读预览</div>
+                  <article class="ed-paper" tabindex="0" aria-labelledby="ed-article-title">
+                    <h3 class="ed-article-title" id="ed-article-title">阳台上的薄荷</h3>
+                    <div class="ed-prose" id="demo-rendered" data-empty="false">
+                      <p>清晨推开阳台门，薄荷又冒出了一对小叶子。我沿着盆边浇了一圈水，等泥土的颜色慢慢变深。</p>
+                      <h4>摘两片泡茶</h4>
+                      <p>挑两片<strong>薄荷叶</strong>洗净，轻轻揉一下，再放进杯子。热水刚倒进去，那股清凉的香气就飘到了窗边。</p>
+                    </div>
+                  </article>
                 </div>
-                <p class="rd-empty" hidden>试写稿里还没有正文。<a data-resume-writing href="#experience">去写几句</a></p>
               </div>
-            </article>
-            <figcaption class="rd-caption">
-              <span>官网试读样刊</span>
-              <span class="rd-originals">
-                <a class="rd-resume" data-resume-writing href="#experience" hidden>继续编辑</a>
-                <a data-rd-original="default" data-preview data-preview-title="森林手记 · 内置主题原图" href="assets/theme-default.jpg">查看森林手记原图</a>
-                <a data-rd-original="paper" data-preview data-preview-title="极简书页 · 内置主题原图" href="assets/theme-paper.jpg">查看极简书页原图</a>
-                <a data-rd-original="night" data-preview data-preview-title="数字夜刊 · 内置主题原图" href="assets/theme-night.jpg">查看数字夜刊原图</a>
-                <a data-rd-original="anime" data-preview data-preview-title="星樱放送 · 内置主题原图" href="assets/theme-anime.jpg">查看星樱放送原图</a>
-              </span>
-            </figcaption>
-          </figure>
+              <div class="ed-controls" id="ed-controls" hidden>
+                <span class="ed-storage" id="ed-storage">草稿仅保存在此浏览器</span>
+                <button type="button" class="ed-reset" id="ed-reset" hidden disabled>恢复示例</button>
+                <span class="ed-feedback" id="ed-feedback" role="status"></span>
+              </div>
+              <div class="ed-conflict" id="ed-conflict" hidden>
+                <span id="ed-conflict-note">另一标签页同时改写，关闭本页前可找回你的版本。</span>
+                <button type="button" id="ed-recover">找回本页草稿</button>
+              </div>
+            </div>
+            <div class="ed-links">
+              <a class="ed-read-link" href="#themes">查看主题样刊</a>
+            </div>
+          </section>
+          <section class="studio-panel rd-section" id="themes" data-scene aria-labelledby="themes-title">
+            <div class="scene-intro rd-intro">
+              <h3 id="themes-title">读一篇主题样刊。</h3>
+              <p class="rd-lede">阅读示例，也可以查看四款内置主题的原图。</p>
+            </div>
+            <div class="rd-layout">
+              <fieldset class="rd-choices" hidden>
+                <legend>选择试读主题</legend>
+                <div class="rd-options">
+                  <label class="rd-option">
+                    <span class="rd-swatch rd-forest-swatch" aria-hidden="true"></span>
+                    <span><strong class="rd-option-name">森林手记</strong><small>暖纸与森林绿</small></span>
+                    <input type="radio" name="rd-theme" value="default" aria-controls="rd-sheet" checked>
+                  </label>
+                  <label class="rd-option">
+                    <span class="rd-swatch rd-paper-swatch" aria-hidden="true"></span>
+                    <span><strong class="rd-option-name">极简书页</strong><small>衬线字与留白</small></span>
+                    <input type="radio" name="rd-theme" value="paper" aria-controls="rd-sheet">
+                  </label>
+                  <label class="rd-option">
+                    <span class="rd-swatch rd-night-swatch" aria-hidden="true"></span>
+                    <span><strong class="rd-option-name">数字夜刊</strong><small>冷光与等宽字</small></span>
+                    <input type="radio" name="rd-theme" value="night" aria-controls="rd-sheet">
+                  </label>
+                  <label class="rd-option">
+                    <span class="rd-swatch rd-anime-swatch" aria-hidden="true"></span>
+                    <span><strong class="rd-option-name">星樱放送</strong><small>樱粉与漫画网点</small></span>
+                    <input type="radio" name="rd-theme" value="anime" aria-controls="rd-sheet">
+                  </label>
+                </div>
+              </fieldset>
+              <figure class="rd-figure">
+                <article class="rd-sheet" id="rd-sheet" data-rd-theme="default" aria-labelledby="rd-article-title">
+                  <header class="rd-masthead">
+                    <span class="rd-imprint"><i class="rd-mark" aria-hidden="true"></i><b class="rd-current-name">森林手记</b></span>
+                    <span class="rd-category">生活随笔</span>
+                  </header>
+                  <div class="rd-page" tabindex="0" role="region" aria-label="试读正文">
+                    <h3 class="rd-title" id="rd-article-title">阳台上的薄荷</h3>
+                    <div class="rd-body">
+                      <p>清晨推开阳台门，薄荷又冒出了一对小叶子。我沿着盆边浇了一圈水，等泥土的颜色慢慢变深。</p>
+                      <h4>摘两片泡茶</h4>
+                      <p>挑两片<strong>薄荷叶</strong>洗净，轻轻揉一下，再放进杯子。热水刚倒进去，那股清凉的香气就飘到了窗边。</p>
+                    </div>
+                    <p class="rd-empty" hidden>试写稿里还没有正文。<a data-resume-writing href="#experience">去写几句</a></p>
+                  </div>
+                </article>
+                <figcaption class="rd-caption">
+                  <span>官网试读样刊</span>
+                  <span class="rd-originals">
+                    <a class="rd-resume" data-resume-writing href="#experience" hidden>继续编辑</a>
+                    <a data-rd-original="default" data-preview data-preview-title="森林手记 · 内置主题原图" href="assets/theme-default.jpg">查看森林手记原图</a>
+                    <a data-rd-original="paper" data-preview data-preview-title="极简书页 · 内置主题原图" href="assets/theme-paper.jpg">查看极简书页原图</a>
+                    <a data-rd-original="night" data-preview data-preview-title="数字夜刊 · 内置主题原图" href="assets/theme-night.jpg">查看数字夜刊原图</a>
+                    <a data-rd-original="anime" data-preview data-preview-title="星樱放送 · 内置主题原图" href="assets/theme-anime.jpg">查看星樱放送原图</a>
+                  </span>
+                </figcaption>
+              </figure>
+            </div>
+          </section>
+          <section class="studio-panel archive" id="backup-sample" data-scene aria-labelledby="archive-title">
+            <div class="scene-intro">
+              <h3 id="archive-title">搬家时，把留言也带上。</h3>
+              <p>打开《阳台上的薄荷》的样站备份。</p>
+            </div>
+            <div class="archive-layout">
+              <div class="archive-card">
+                <span class="file-icon" aria-hidden="true"></span>
+                <h4>阳台上的薄荷</h4>
+                <p>一篇原稿、一份旧稿、一张照片，还有读者留下的一句话。</p>
+                <a class="button button-dark" href="assets/myecho-sample-backup.zip" download>下载样站备份 · 约 42 KB</a>
+              </div>
+              <figure class="archive-letter">
+                <blockquote>我窗台上的薄荷也冒了新叶，明早也摘两片泡茶。</blockquote>
+                <figcaption>样站手记下的读者留言</figcaption>
+              </figure>
+            </div>
+            <details class="install-tools archive-details">
+              <summary>解压后有什么？怎么恢复？</summary>
+              <p><code>data.json</code> 里是正文、旧稿、留言和旧网址的跳转记录。<code>storage/</code> 里是文章用到的 WebP 原图。</p>
+              <p>这份样本已在新 Myecho 站恢复验证。恢复前可以先核对内容，确认后系统会创建恢复点，再替换目标站内容。内置备份总量上限为 512 MiB，单个文件上限为 256 MiB。</p>
+            </details>
+          </section>
         </div>
-        <p class="theme-note">在自己的博客里，也可以先拿一篇已发布的文章试排。看过手机和桌面上的样子，再把新主题用到全站。</p>
       </div>
     </section>
 
-    <section class="section archive" id="backup-sample" aria-labelledby="archive-title">
-      <div class="shell archive-layout">
-        <div>
-          <p class="eyebrow">内容备份</p>
-          <h2 id="archive-title">搬家时，把留言也带上。</h2>
-          <p class="archive-copy">《阳台上的薄荷》改过一次稿，配了一张照片，也收到了一条留言。它们都在这份从 Myecho 后台导出的样站备份里。</p>
-          <a class="button button-primary" href="assets/myecho-sample-backup.zip" download>下载样站备份 · 约 42 KB</a>
-          <details class="install-tools archive-details">
-            <summary>解压后有什么？怎么恢复？</summary>
-            <p><code>data.json</code> 里是正文、旧稿、留言和旧网址的跳转记录。<code>storage/</code> 里是文章用到的 WebP 原图。</p>
-            <p>这份样本已在新 Myecho 站恢复验证。恢复前可以先核对内容，确认后系统会创建恢复点，再替换目标站内容。内置备份总量上限为 512 MiB，单个文件上限为 256 MiB。</p>
-          </details>
+    <section class="section gallery-section" id="screens" aria-labelledby="screens-title">
+      <div class="shell">
+        <h2 id="screens-title" data-reveal>看看 Myecho 的真实界面。</h2>
+        <div class="gallery-layout">
+          <a class="gallery-stage" href="assets/writing.webp" data-preview data-preview-title="写作后台" hidden>
+            <span class="gallery-frame"></span>
+          </a>
+          <div class="gallery-chapters">
+            <section class="gallery-chapter" aria-labelledby="screen-writing-title">
+              <div class="gallery-copy">
+                <h3 id="screen-writing-title">写作后台</h3>
+                <p>在 Markdown 编辑器里写下《厨房窗台的种植笔记》。可以先存草稿，也可以选好日期再发布。</p>
+              </div>
+              <a class="gallery-source" href="assets/writing.webp" data-preview data-preview-title="写作后台" aria-label="查看写作后台原图">
+                <span class="gallery-frame"><img src="assets/writing.webp" alt="Myecho 文章编辑器，正文写着薄荷开始发芽，右侧是发布设置" width="1360" height="920" loading="lazy" decoding="async"></span>
+                <span class="gallery-zoom">查看原图</span>
+              </a>
+            </section>
+            <section class="gallery-chapter" aria-labelledby="screen-reading-title">
+              <div class="gallery-copy">
+                <h3 id="screen-reading-title">读者搜索</h3>
+                <p>搜“阳台种薄荷”，能找到三篇文章。读者可以先看日期和摘要，再打开想读的那一篇。</p>
+              </div>
+              <a class="gallery-source" href="assets/reading.webp" data-preview data-preview-title="读者搜索" aria-label="查看读者搜索原图">
+                <span class="gallery-frame"><img src="assets/reading.webp" alt="Myecho 搜索结果页，关键词为“阳台种薄荷”，列表显示文章标题、日期和摘要" width="1360" height="920" loading="lazy" decoding="async"></span>
+                <span class="gallery-zoom">查看原图</span>
+              </a>
+            </section>
+            <section class="gallery-chapter" aria-labelledby="screen-manage-title">
+              <div class="gallery-copy">
+                <h3 id="screen-manage-title">手机管理</h3>
+                <p>打开手机后台，按标题或摘要找文章。标题下方标着“草稿”或“公开”，也可以按状态筛选。</p>
+              </div>
+              <a class="gallery-source gallery-source-phone" href="assets/manage.webp" data-preview data-preview-title="手机管理" aria-label="查看手机管理原图">
+                <span class="gallery-frame"><img src="assets/manage.webp" alt="手机上的文章管理页，搜索框和状态筛选器下方列有一篇草稿和两篇公开文章" width="390" height="844" loading="lazy" decoding="async"></span>
+                <span class="gallery-zoom">查看原图</span>
+              </a>
+            </section>
+          </div>
         </div>
-        <figure class="archive-letter">
-          <blockquote>我窗台上的薄荷也冒了新叶，明早也摘两片泡茶。</blockquote>
-          <figcaption>《阳台上的薄荷》下的示例留言</figcaption>
-        </figure>
       </div>
     </section>
-
     <section class="section start" id="start" aria-labelledby="start-title">
-      <div class="shell start-grid">
+      <div class="shell start-grid" data-reveal>
         <div>
           <p class="eyebrow">搭建指南</p>
           <h2 id="start-title">在自己的电脑上开站。</h2>

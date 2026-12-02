@@ -5,24 +5,7 @@
   --ed-serif: var(--serif, "Songti SC", "Noto Serif CJK SC", SimSun, Georgia, serif);
   --ed-pane-height: clamp(18rem, 25vw, 21rem);
 }
-.ed-intro, .ed-links, .ed-screens {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-.ed-intro {
-  justify-content: space-between;
-  align-items: end;
-  margin-bottom: clamp(1.4rem, 3vw, 2.3rem);
-}
-.ed-intro .eyebrow { margin-bottom: .55rem; color: var(--accent); }
-.ed-intro h2 { font-family: var(--ed-serif); }
-.ed-intro-copy {
-  max-width: 25rem;
-  color: var(--muted);
-  font-size: .96rem;
-  line-height: 1.8;
-}
+.ed-links {display: flex; align-items: center; gap: 1rem}
 .ed-workbench {
   overflow: hidden;
   border: 1px solid var(--line);
@@ -183,18 +166,10 @@
 }
 .ed-links a:hover { text-decoration-color: currentColor; }
 .ed-read-link { color: var(--accent); font-weight: 650; }
-.ed-screens {
-  flex-wrap: wrap;
-  gap: 0 clamp(.7rem, 1.7vw, 1.5rem);
-  font-size: .84rem;
-}
-.ed-screens > span { color: var(--muted); }
-.ed-screens a { cursor: zoom-in; }
 @media (prefers-color-scheme: dark) {
   .ed-section { --ed-paper: #222421; --ed-manuscript: #1c1e1c; --ed-bar: #292b28; }
 }
 @media (max-width: 720px) {
-  .ed-intro { align-items: start; flex-direction: column; gap: .6rem; }
   .ed-workbench[data-ready] .ed-panes { display: block; }
   .ed-workbench[data-ready] .ed-pane-head,
   .ed-workbench[data-ready][data-view="write"] .ed-preview-pane,
