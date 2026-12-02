@@ -10,9 +10,13 @@
   let focusLine = 0;
 
   function updateChapter() {
+    // On a tall screen the page can end before the last chapter reaches the preview.
+    const lastTop = chapters[chapters.length - 1].getBoundingClientRect().top;
+    const remainingScroll = document.documentElement.scrollHeight - innerHeight - scrollY;
+    const readingLine = Math.max(focusLine, lastTop - remainingScroll + Math.min(96, innerHeight * .1));
     let next = 0;
     for (let i = 1; i < chapters.length; i++) {
-      if (chapters[i].getBoundingClientRect().top > focusLine) break;
+      if (chapters[i].getBoundingClientRect().top > readingLine) break;
       next = i;
     }
     if (active === next) return;

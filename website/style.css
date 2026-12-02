@@ -164,15 +164,21 @@ footer {border-top: 1px solid var(--line); background: var(--paper)}
   .desk-print, .desk-file {position: relative; inset: auto}
   .desk-print {width: 7.8rem; justify-self: end; padding: .33rem .33rem .45rem; transform: rotate(-6deg)}
   .desk-print img {aspect-ratio: 2}
-  .print-caption {margin-top: .3rem}
-  .desk-file {justify-self: start; padding: .55rem .7rem; border-radius: .65rem; gap: .5rem}
+  .print-caption {gap: .2rem; margin-top: .3rem}
+  #journal-title {font-size: .81rem}
+  #journal-open {font-size: .7rem}
+  .desk-file {justify-self: start; padding: .55rem .7rem; border-radius: .65rem; gap: .5rem; white-space: nowrap}
   .desk-file .file-icon {width: 1.35rem; height: 1.7rem}
   .desk-file strong {font-size: .9rem}
   .start-grid {grid-template-columns: minmax(0,1fr); gap: 1.5rem}
   .terminal-bar button {min-height: 44px}
   .footer-inner {min-height: 5rem}
 }
-@media (max-width: 360px) {.shell {width: calc(100% - 2rem)} .button {padding-inline: 1rem}}
+@media (max-width: 360px) {
+  .shell {width: calc(100% - 2rem)}
+  .button {padding-inline: 1rem}
+  .hero-desk {column-gap: .75rem}
+}
 @media (prefers-reduced-motion: reduce) {
   .button:active {transform: none}
   *, *::before, *::after {animation: none !important; transition: none !important; scroll-behavior: auto !important}

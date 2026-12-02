@@ -97,11 +97,25 @@ document.addEventListener('DOMContentLoaded', () => {
     panels[i].tabIndex = 0;
   });
 
+  function targetForHash(hash) {
+    if (!hash) return null;
+    try {
+      return document.getElementById(decodeURIComponent(hash.slice(1)));
+    } catch {
+      return null;
+    }
+  }
+
   function followLocation() {
     const atStudio = location.hash === '#studio';
     const hash = atStudio ? history.state?.myechoScene : location.hash;
-    const index = tabs.findIndex((tab) => tab.hash === hash);
-    if (index >= 0) visit(index);
+    const target = targetForHash(hash);
+    const index = panels.indexOf(target?.closest('[data-scene]'));
+    if (index >= 0) {
+      const wasHidden = panels[index].hidden;
+      visit(index);
+      if (wasHidden && !atStudio && target !== panels[index]) target.scrollIntoView();
+    }
     else if (!location.hash) visit(0);
     else {
       pause();
@@ -119,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const link = event.target.closest?.('a[href^="#"]');
     if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
-    const index = tabs.findIndex((tab) => tab.hash === link.hash);
+    const index = panels.indexOf(targetForHash(link.hash)?.closest('[data-scene]'));
     if (index < 0) return;
     visit(index);
     if (link === tabs[index]) {
@@ -152,6 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!toggle.contains(event.target) && !replay.contains(event.target)) pause();
     });
   }
+  studio.addEventListener('wheel', pause, {passive: true});
   toggle.addEventListener('click', () => {
     if (toggle.dataset.state === 'playing') pause();
     else play(toggle.dataset.state !== 'paused');
